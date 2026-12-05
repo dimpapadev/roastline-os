@@ -1,0 +1,570 @@
+export type Language = 'el' | 'en';
+
+export type StaffRole = 'server' | 'barista' | 'kitchen' | 'manager';
+
+export type IngredientUnit = 'g' | 'ml' | 'pcs';
+
+export type IngredientCategory =
+  | 'coffee'
+  | 'dairy'
+  | 'sweeteners'
+  | 'syrups'
+  | 'bakery'
+  | 'kitchen'
+  | 'beverages'
+  | 'packaging';
+
+export type MovementReason =
+  | 'order_deduction'
+  | 'restock'
+  | 'wastage'
+  | 'adjustment'
+  | 'void_restore';
+
+export type TableZone = 'MAIN_HALL' | 'PATIO' | 'BAR';
+
+export type TableStatus = 'available' | 'occupied' | 'ready_pickup' | 'check_requested';
+
+export type OrderType = 'dine_in' | 'takeaway';
+
+export type VatCategory = 'coffee_beverage' | 'food_bakery';
+
+export type ModifierSelectionType = 'single' | 'multiple' | 'stepper';
+
+export type ModifierGroupRole =
+  | 'standard'
+  | 'size'
+  | 'sweetness_level'
+  | 'sugar_type'
+  | 'milk'
+  | 'bean';
+
+export type OrderStatus = 'open' | 'in_progress' | 'ready' | 'served' | 'paid' | 'voided';
+
+export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
+
+export type TicketStatus = 'queued' | 'preparing' | 'ready' | 'picked_up' | 'voided';
+
+export type PaymentMethod = 'cash' | 'eft_pos' | 'iris' | 'apple_google_pay';
+
+export type DocumentType = 'receipt' | 'invoice';
+
+export interface StoreSettings {
+  storeName: string;
+  storeSubtitle: string;
+  afm: string;
+  doy: string;
+  address: string;
+  phone: string;
+  eftPosProvider: string;
+  irisMerchantId: string;
+}
+
+export interface Department {
+  id: string;
+  code: string;
+  nameEl: string;
+  nameEn: string;
+  color: string;
+  icon: string;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  role: StaffRole;
+  departmentId: string | null;
+  pin: string;
+  active: boolean;
+  avatarColor: string;
+  hourlyRate: number;
+}
+
+export type ShiftStatus = 'active' | 'on_break' | 'completed';
+
+export interface StaffShift {
+  id: string;
+  staffId: string;
+  staffName: string;
+  role: StaffRole;
+  departmentId: string | null;
+  hourlyRate: number;
+  clockIn: string;
+  clockOut: string | null;
+  breakStartedAt: string | null;
+  breakMinutes: number;
+  workedMinutes: number;
+  laborCost: number;
+  status: ShiftStatus;
+  notes: string;
+}
+
+export interface DepartmentMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderRole: StaffRole;
+  senderDeptId: string | null;
+  targetChannel: string; // 'ALL' | 'SERVER' | 'MANAGER' | departmentId
+  body: string;
+  priority: 'normal' | 'urgent';
+  createdAt: string;
+}
+
+export interface ServerCallEvent {
+  id: string;
+  departmentId: string;
+  departmentNameEl: string;
+  departmentNameEn: string;
+  departmentColor: string;
+  ticketId: string | null;
+  orderNumber: number | null;
+  tableLabel: string | null;
+  senderName: string;
+  reason: 'pickup' | 'question' | 'urgent' | 'assistance';
+  message: string;
+  timestamp: string;
+}
+
+export interface RestockRecommendation {
+  ingredientId: string;
+  sku: string;
+  nameEl: string;
+  nameEn: string;
+  category: IngredientCategory;
+  unit: IngredientUnit;
+  supplier: string;
+  currentStock: number;
+  minThreshold: number;
+  parLevel: number;
+  usedToday: number;
+  suggestedFillQty: number;
+  estimatedCost: number;
+  urgency: 'critical' | 'low' | 'watch';
+  percentOfPar: number;
+}
+
+export interface HighMovingProductReport {
+  menuItemId: string;
+  nameEl: string;
+  nameEn: string;
+  departmentNameEl: string;
+  departmentNameEn: string;
+  departmentColor: string;
+  quantitySold: number;
+  revenue: number;
+  revenueSharePct: number;
+  totalCost: number;
+  netProfit: number;
+  marginPct: number;
+  classification: 'star' | 'high_mover' | 'high_margin' | 'steady';
+  atStockRisk: boolean;
+  lowIngredientNamesEl: string[];
+  lowIngredientNamesEn: string[];
+}
+
+export interface InventoryIntelligenceReport {
+  generatedAt: string;
+  totalRestockCost: number;
+  criticalCount: number;
+  lowCount: number;
+  restockList: RestockRecommendation[];
+  supplierGroups: {
+    supplier: string;
+    itemCount: number;
+    estimatedCost: number;
+    items: RestockRecommendation[];
+  }[];
+  highMovers: HighMovingProductReport[];
+}
+
+export interface DailyClosingReport {
+  id: string;
+  businessDate: string;
+  closedByStaffId: string | null;
+  closedByStaffName: string;
+  closedAt: string;
+  totalRevenue: number;
+  netRevenue: number;
+  vat13Total: number;
+  vat24Total: number;
+  totalVat: number;
+  totalCogs: number;
+  grossProfit: number;
+  grossMarginPct: number;
+  laborCost: number;
+  laborPct: number;
+  wastageCost: number;
+  netOperatingProfit: number;
+  totalOrders: number;
+  paidOrders: number;
+  voidedOrders: number;
+  averageTicketValue: number;
+  tipsTotal: number;
+  cashExpected: number;
+  cashCounted: number;
+  cashVariance: number;
+  eftPosTotal: number;
+  irisTotal: number;
+  walletTotal: number;
+  totalStaffHours: number;
+  shiftsCount: number;
+  notes: string;
+  topProducts: HighMovingProductReport[];
+  restockItems: RestockRecommendation[];
+}
+
+export interface FloorTable {
+  id: string;
+  code: string;
+  nameEl: string;
+  nameEn: string;
+  zone: TableZone;
+  seats: number;
+  posX: number;
+  posY: number;
+  width: number;
+  height: number;
+  shape: 'round' | 'rect';
+  status: TableStatus;
+  activeOrderId: string | null;
+}
+
+export interface Vendor {
+  id: string;
+  name: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  afm: string;
+  category: IngredientCategory | 'general';
+  leadTimeDays: number;
+  paymentTerms: string;
+  minOrderEur: number;
+  notes: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface Ingredient {
+  id: string;
+  sku: string;
+  nameEl: string;
+  nameEn: string;
+  category: IngredientCategory;
+  unit: IngredientUnit;
+  currentStock: number;
+  minThreshold: number;
+  parLevel: number;
+  costPerUnit: number;
+  vendorId: string | null;
+  supplier: string;
+  updatedAt: string;
+}
+
+export interface InventoryMovement {
+  id: string;
+  ingredientId: string;
+  ingredientNameEl?: string;
+  ingredientNameEn?: string;
+  unit?: IngredientUnit;
+  delta: number;
+  previousStock: number;
+  newStock: number;
+  reason: MovementReason;
+  referenceId: string | null;
+  note: string;
+  staffId: string | null;
+  staffName: string | null;
+  createdAt: string;
+}
+
+export interface MenuCategory {
+  id: string;
+  nameEl: string;
+  nameEn: string;
+  icon: string;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface RecipeIngredient {
+  ingredientId: string;
+  quantity: number;
+  scalesWithSize: boolean;
+  takeawayOnly?: boolean;
+}
+
+export interface ModifierOptionIngredient {
+  ingredientId: string;
+  quantity: number;
+  scalesWithSize: boolean;
+  replacesIngredientId?: string | null;
+}
+
+export interface ModifierOption {
+  id: string;
+  groupId: string;
+  nameEl: string;
+  nameEn: string;
+  priceDelta: number;
+  sizeMultiplier: number | null;
+  multiplierValue: number | null;
+  isDefault: boolean;
+  maxQty: number;
+  sortOrder: number;
+  ingredients: ModifierOptionIngredient[];
+}
+
+export interface ModifierGroup {
+  id: string;
+  nameEl: string;
+  nameEn: string;
+  selectionType: ModifierSelectionType;
+  role: ModifierGroupRole;
+  required: boolean;
+  minSelect: number;
+  maxSelect: number;
+  sortOrder: number;
+  options: ModifierOption[];
+}
+
+export interface MenuItem {
+  id: string;
+  categoryId: string;
+  departmentId: string;
+  nameEl: string;
+  nameEn: string;
+  descriptionEl: string;
+  descriptionEn: string;
+  prepNotesEl: string;
+  prepNotesEn: string;
+  prepTimeMinutes: number;
+  basePrice: number;
+  vatCategory: VatCategory;
+  accentColor: string;
+  active: boolean;
+  sortOrder: number;
+  recipe: RecipeIngredient[];
+  modifierGroupIds: string[];
+}
+
+export interface SelectedModifierInput {
+  groupId: string;
+  optionId: string;
+  qty: number;
+}
+
+export interface OrderItemSelection {
+  groupId: string;
+  groupNameEl: string;
+  groupNameEn: string;
+  optionId: string;
+  optionNameEl: string;
+  optionNameEn: string;
+  qty: number;
+  unitPriceDelta: number;
+}
+
+export interface IngredientUsage {
+  ingredientId: string;
+  quantity: number;
+}
+
+export interface CartItemDraft {
+  draftId: string;
+  menuItemId: string;
+  quantity: number;
+  selections: SelectedModifierInput[];
+  notes: string;
+}
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  ticketId: string | null;
+  menuItemId: string;
+  departmentId: string;
+  nameEl: string;
+  nameEn: string;
+  quantity: number;
+  unitPrice: number;
+  unitCost: number;
+  totalPrice: number;
+  totalCost: number;
+  vatRate: number;
+  netAmount: number;
+  vatAmount: number;
+  selections: OrderItemSelection[];
+  notes: string;
+  checkedDone: boolean;
+  ingredientDeductions: IngredientUsage[];
+}
+
+export interface StationTicket {
+  id: string;
+  orderId: string;
+  orderNumber: number;
+  departmentId: string;
+  departmentCode: string;
+  departmentNameEl: string;
+  departmentNameEn: string;
+  departmentColor: string;
+  tableId: string | null;
+  tableLabel: string;
+  orderType: OrderType;
+  serverId: string | null;
+  serverName: string;
+  status: TicketStatus;
+  items: OrderItem[];
+  createdAt: string;
+  startedAt: string | null;
+  readyAt: string | null;
+  pickedUpAt: string | null;
+}
+
+export interface PaymentRecord {
+  id: string;
+  orderId: string;
+  method: PaymentMethod;
+  amount: number;
+  tipAmount: number;
+  tenderedAmount: number | null;
+  changeAmount: number | null;
+  providerName: string | null;
+  terminalId: string | null;
+  authCode: string | null;
+  cardLast4: string | null;
+  irisReference: string | null;
+  staffId: string | null;
+  staffName: string;
+  createdAt: string;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: number;
+  orderType: OrderType;
+  tableId: string | null;
+  tableLabel: string;
+  serverId: string | null;
+  serverName: string;
+  customerName: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  documentType: DocumentType;
+  customerVatNumber: string | null;
+  customerCompanyName: string | null;
+  mydataMark: string | null;
+  subtotal: number;
+  netTotal: number;
+  vat13Net: number;
+  vat13Amount: number;
+  vat24Net: number;
+  vat24Amount: number;
+  vatTotal: number;
+  tipTotal: number;
+  grandTotal: number;
+  totalCost: number;
+  paidAmount: number;
+  remainingAmount: number;
+  notes: string;
+  items: OrderItem[];
+  tickets: StationTicket[];
+  payments: PaymentRecord[];
+  createdAt: string;
+  updatedAt: string;
+  paidAt: string | null;
+}
+
+export interface DailyAnalytics {
+  date: string;
+  totalRevenue: number;
+  netRevenue: number;
+  vat13Total: number;
+  vat24Total: number;
+  totalVat: number;
+  totalTips: number;
+  totalCogs: number;
+  grossProfit: number;
+  grossMarginPct: number;
+  totalOrders: number;
+  paidOrders: number;
+  openOrders: number;
+  voidedOrders: number;
+  averageTicketValue: number;
+  dineInOrders: number;
+  takeawayOrders: number;
+  paymentBreakdown: {
+    method: PaymentMethod;
+    amount: number;
+    count: number;
+    tips: number;
+  }[];
+  hourlySeries: {
+    hour: string;
+    revenue: number;
+    orders: number;
+  }[];
+  topProducts: {
+    menuItemId: string;
+    nameEl: string;
+    nameEn: string;
+    quantity: number;
+    revenue: number;
+    profit: number;
+  }[];
+  departmentStats: {
+    departmentId: string;
+    nameEl: string;
+    nameEn: string;
+    color: string;
+    activeTickets: number;
+    completedTickets: number;
+    avgPrepSeconds: number;
+  }[];
+  serverStats: {
+    serverId: string;
+    serverName: string;
+    ordersCount: number;
+    totalSales: number;
+    totalTips: number;
+  }[];
+  wastageCostToday: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+}
+
+export interface PickupNotificationEvent {
+  ticketId: string;
+  orderId: string;
+  orderNumber: number;
+  departmentId: string;
+  departmentNameEl: string;
+  departmentNameEn: string;
+  departmentColor: string;
+  tableId: string | null;
+  tableLabel: string;
+  serverId: string | null;
+  serverName: string;
+  itemCount: number;
+  timestamp: string;
+}
+
+export type WsEvent =
+  | { type: 'connected'; timestamp: string }
+  | { type: 'order:created'; order: Order }
+  | { type: 'order:updated'; order: Order }
+  | { type: 'ticket:updated'; ticket: StationTicket }
+  | { type: 'pickup:ready'; notification: PickupNotificationEvent }
+  | { type: 'server:call'; call: ServerCallEvent }
+  | { type: 'chat:message'; message: DepartmentMessage }
+  | { type: 'shifts:updated'; shifts: StaffShift[] }
+  | { type: 'store:closed'; closing: DailyClosingReport }
+  | { type: 'inventory:updated'; ingredients: Ingredient[] }
+  | { type: 'vendors:updated'; vendors: Vendor[] }
+  | { type: 'tables:updated'; tables: FloorTable[] }
+  | { type: 'menu:updated' }
+  | { type: 'analytics:refresh' };
