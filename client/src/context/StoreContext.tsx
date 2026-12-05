@@ -6,6 +6,7 @@ import type {
   DepartmentMessage,
   FloorTable,
   Ingredient,
+  IntegrationsPublicState,
   InventoryIntelligenceReport,
   Language,
   MenuCategory,
@@ -59,6 +60,8 @@ interface StoreContextValue {
   intelligence: InventoryIntelligenceReport | null;
   closings: DailyClosingReport[];
   messages: DepartmentMessage[];
+  integrations: IntegrationsPublicState | null;
+  setIntegrations: React.Dispatch<React.SetStateAction<IntegrationsPublicState | null>>;
   unreadMessagesCount: number;
   clearUnreadMessages: () => void;
   activeStaffShift: StaffShift | null;
@@ -121,6 +124,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [intelligence, setIntelligence] = useState<InventoryIntelligenceReport | null>(null);
   const [closings, setClosings] = useState<DailyClosingReport[]>([]);
   const [messages, setMessages] = useState<DepartmentMessage[]>([]);
+  const [integrations, setIntegrations] = useState<IntegrationsPublicState | null>(null);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
   const clearUnreadMessages = useCallback(() => setUnreadMessagesCount(0), []);
@@ -188,6 +192,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setIntelligence(data.intelligence);
     setClosings(data.closings);
     setMessages(data.messages ?? []);
+    setIntegrations(data.integrations ?? null);
   }, []);
 
   const refreshAnalytics = useCallback(async () => {
@@ -392,6 +397,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         intelligence,
         closings,
         messages,
+        integrations,
+        setIntegrations,
         unreadMessagesCount,
         clearUnreadMessages,
         activeStaffShift,

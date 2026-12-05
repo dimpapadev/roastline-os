@@ -69,6 +69,26 @@ import {
   toggleShiftBreak,
   updateShift,
 } from '../services/shiftService.js';
+import {
+  getPublicIntegrations,
+  updateIrisConfig,
+  updateMyDataConfig,
+  updateVivaConfig,
+  updateWalletConfig,
+} from '../services/integrationsService.js';
+import {
+  buildMyDataInvoicesXml,
+  enrichOrderQr,
+  initiateEftPosSession,
+  initiateIrisSession,
+  pollPaymentSession,
+  settlePaymentSession,
+  testIrisConnection,
+  testMyDataConnection,
+  testVivaConnection,
+  testWalletConnection,
+  transmitOrderToMyData,
+} from '../services/paymentProviders.js';
 import { createMessage, listMessages } from '../services/messageService.js';
 import {
   createVendor,
@@ -100,6 +120,7 @@ apiRouter.get('/bootstrap', (_req, res) => {
     intelligence: getInventoryIntelligence(),
     closings: listDailyClosings(),
     messages: listMessages(80),
+    integrations: getPublicIntegrations(),
   });
 });
 
@@ -325,9 +346,12 @@ apiRouter.post('/orders', (req, res) => {
   }
 });
 
-apiRouter.post('/orders/:id/payments', (req, res) => {
+apiRouter.post('/orders/:id/payments', async (req, res) => {
   try {
-    const order = recordOrderPayment({ ...req.body, orderId: req.params.id });
+    let order = recordOrderPayment({ ...req.body, orderId: req.params.id });
+    if (order.paymentStatus === 'paid') {
+      order = await transmitOrderToMyData(order.id);
+    }
     realtimeHub.broadcast({ type: 'order:updated', order });
     realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
     realtimeHub.broadcast({ type: 'analytics:refresh' });
@@ -748,5 +772,172 @@ apiRouter.delete('/shifts/:id', (req, res) => {
     res.status(204).end();
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to delete shift' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Payment Providers (Viva, Cardlink/Nexi/epay/NBG, IRIS/DIAS, Apple/Google Pay) & AADE myDATA
+// ---------------------------------------------------------------------------
+
+apiRouter.get('/integrations', (_req, res) => {
+  res.json(getPublicIntegrations());
+});
+
+apiRouter.patch('/integrations/viva', (req, res) => {
+  try {
+    res.json(updateVivaConfig(req.body ?? {}));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save EFT-POS config' });
+  }
+});
+
+apiRouter.patch('/integrations/iris', (req, res) => {
+  try {
+    res.json(updateIrisConfig(req.body ?? {}));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save IRIS config' });
+  }
+});
+
+apiRouter.patch('/integrations/wallets', (req, res) => {
+  try {
+    res.json(updateWalletConfig(req.body ?? {}));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save Wallet config' });
+  }
+});
+
+apiRouter.patch('/integrations/mydata', (req, res) => {
+  try {
+    res.json(updateMyDataConfig(req.body ?? {}));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save myDATA config' });
+  }
+});
+
+apiRouter.post('/integrations/:module/test', async (req, res) => {
+  const mod = req.params.module;
+  try {
+    if (mod === 'viva') {
+      res.json({ result: await testVivaConnection(), integrations: getPublicIntegrations() });
+      return;
+    }
+    if (mod === 'iris') {
+      res.json({ result: await testIrisConnection(), integrations: getPublicIntegrations() });
+      return;
+    }
+    if (mod === 'wallets') {
+      res.json({ result: await testWalletConnection(), integrations: getPublicIntegrations() });
+      return;
+    }
+    if (mod === 'mydata') {
+      res.json({ result: await testMyDataConnection(), integrations: getPublicIntegrations() });
+      return;
+    }
+    res.status(404).json({ error: 'Unknown integration module' });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Test failed' });
+  }
+});
+
+// Real Provider Payment Sessions (EFT-POS & IRIS scannable QR)
+apiRouter.post('/payments/eftpos/initiate', async (req, res) => {
+  try {
+    const session = await initiateEftPosSession(req.body);
+    res.status(201).json(session);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to initiate EFT-POS sale' });
+  }
+});
+
+apiRouter.post('/payments/iris/initiate', async (req, res) => {
+  try {
+    const session = await initiateIrisSession(req.body);
+    res.status(201).json(session);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to initiate IRIS QR' });
+  }
+});
+
+apiRouter.get('/payments/sessions/:sessionId', async (req, res) => {
+  try {
+    const data = await pollPaymentSession(req.params.sessionId);
+    if (data.order) {
+      realtimeHub.broadcast({ type: 'order:updated', order: data.order });
+      realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
+      realtimeHub.broadcast({ type: 'analytics:refresh' });
+    }
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Session poll failed' });
+  }
+});
+
+apiRouter.post('/payments/sessions/:sessionId/confirm', async (req, res) => {
+  try {
+    const order = await settlePaymentSession(req.params.sessionId, req.body?.authCode, req.body?.cardLast4);
+    realtimeHub.broadcast({ type: 'order:updated', order });
+    realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
+    realtimeHub.broadcast({ type: 'analytics:refresh' });
+    res.json(order);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to confirm session' });
+  }
+});
+
+// Real AADE myDATA QR + XML Preview + Manual Retry Transmission
+apiRouter.get('/orders/:id/fiscal', async (req, res) => {
+  const order = getOrderById(req.params.id);
+  if (!order) {
+    res.status(404).json({ error: 'Order not found' });
+    return;
+  }
+  const enriched = await enrichOrderQr(order);
+  const xml = buildMyDataInvoicesXml(enriched, getStoreSettings());
+  res.json({ order: enriched, xml });
+});
+
+apiRouter.post('/orders/:id/mydata/transmit', async (req, res) => {
+  try {
+    const order = await transmitOrderToMyData(req.params.id);
+    realtimeHub.broadcast({ type: 'order:updated', order });
+    res.json(order);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'myDATA transmission failed' });
+  }
+});
+
+// Webhook endpoints for Viva.com & DIAS / Greek Banks
+apiRouter.get('/webhooks/viva', (_req, res) => {
+  res.json({ Key: process.env.VIVA_WEBHOOK_VERIFICATION_KEY || 'roastline-viva-webhook-ready' });
+});
+
+apiRouter.post('/webhooks/viva', async (req, res) => {
+  try {
+    const sessionId = req.body?.EventData?.MerchantTrns || req.body?.sessionId;
+    if (sessionId) {
+      const order = await settlePaymentSession(String(sessionId), req.body?.EventData?.TransactionId);
+      realtimeHub.broadcast({ type: 'order:updated', order });
+      realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
+      realtimeHub.broadcast({ type: 'analytics:refresh' });
+    }
+    res.json({ received: true });
+  } catch {
+    res.json({ received: true });
+  }
+});
+
+apiRouter.post('/webhooks/iris', async (req, res) => {
+  try {
+    const sessionId = req.body?.sessionId;
+    if (sessionId) {
+      const order = await settlePaymentSession(String(sessionId), req.body?.reference);
+      realtimeHub.broadcast({ type: 'order:updated', order });
+      realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
+      realtimeHub.broadcast({ type: 'analytics:refresh' });
+    }
+    res.json({ received: true });
+  } catch {
+    res.json({ received: true });
   }
 });

@@ -18,13 +18,50 @@ function isoHoursAgo(hours: number, minutesOffset = 0): string {
 export function seedIfEmpty(): boolean {
   initSchema();
   const db = getDb();
-  const existing = db.prepare('SELECT COUNT(*) as c FROM departments').get() as { c: number };
+  const existing = db.prepare('SELECT COUNT(*) as c FROM staff').get() as { c: number };
   if (existing.c > 0) {
     seedVendorsIfEmpty();
     return false;
   }
   seedAll();
   return true;
+}
+
+/**
+ * Initializes a clean production-ready store with zero demo orders, zero demo inventory,
+ * and a single Manager account (PIN 9999) so the store can be configured from scratch in the UI.
+ */
+export function seedEmptyProductionStore(): void {
+  initSchema();
+  const db = getDb();
+  runInTransaction(() => {
+    db.prepare(`
+      INSERT OR REPLACE INTO store_settings
+        (id, store_name, store_subtitle, afm, doy, address, phone, eft_pos_provider, iris_merchant_id)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      'Το Κατάστημά Μας',
+      'Coffee & Hospitality OS',
+      '000000000',
+      'Δ.Ο.Υ.',
+      'Διεύθυνση Καταστήματος',
+      '210 000 0000',
+      'Viva.com EFT-POS',
+      ''
+    );
+
+    db.prepare(
+      'INSERT INTO departments (id, code, name_el, name_en, color, icon, sort_order, active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)'
+    ).run('dept-barista', 'BARISTA', 'Μπαρ / Καφέ', 'Barista Bar', '#d97706', 'Coffee', 1);
+
+    db.prepare(
+      'INSERT INTO departments (id, code, name_el, name_en, color, icon, sort_order, active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)'
+    ).run('dept-kitchen', 'KITCHEN', 'Κουζίνα', 'Kitchen', '#dc2626', 'Flame', 2);
+
+    db.prepare(
+      'INSERT INTO staff (id, name, role, department_id, pin, active, avatar_color, hourly_rate) VALUES (?, ?, ?, NULL, ?, 1, ?, ?)'
+    ).run('staff-manager-1', 'Υπεύθυνος Καταστήματος', 'manager', '9999', '#0f766e', 10.0);
+  });
 }
 
 export function seedVendorsIfEmpty(): void {

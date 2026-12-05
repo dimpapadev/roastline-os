@@ -6,6 +6,7 @@ import {
   Flame,
   Moon,
   Package,
+  Plug,
   Receipt,
   Settings,
   Snowflake,
@@ -22,6 +23,7 @@ import { StoreAdminView } from './StoreAdminView';
 import { ShiftsManagementView } from './ShiftsManagementView';
 import { IntelligenceReportView } from './IntelligenceReportView';
 import { CloseDayView } from './CloseDayView';
+import { IntegrationsSetupView } from './IntegrationsSetupView';
 
 type ManagerTab =
   | 'analytics'
@@ -32,6 +34,7 @@ type ManagerTab =
   | 'menu'
   | 'shifts'
   | 'orders'
+  | 'integrations'
   | 'admin';
 
 export function ManagerWorkspace() {
@@ -97,6 +100,11 @@ export function ManagerWorkspace() {
           badgeColor: 'bg-emerald-600 text-white',
         },
         { id: 'orders', label: t(lang, 'mgrOrders'), icon: Receipt },
+        {
+          id: 'integrations',
+          label: lang === 'el' ? 'Πληρωμές & myDATA' : 'Payments & myDATA',
+          icon: Plug,
+        },
         { id: 'admin', label: t(lang, 'mgrAdmin'), icon: Settings },
       ],
     },
@@ -265,6 +273,7 @@ export function ManagerWorkspace() {
           {tab === 'menu' && <MenuRecipeBuilder />}
           {tab === 'shifts' && <ShiftsManagementView />}
           {tab === 'orders' && <OrdersHistoryView />}
+          {tab === 'integrations' && <IntegrationsSetupView />}
           {tab === 'admin' && <StoreAdminView />}
         </div>
       </div>

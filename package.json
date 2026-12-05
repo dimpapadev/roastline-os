@@ -12,7 +12,8 @@
     "build": "npm run build --workspace=shared && npm run build --workspace=server && npm run build --workspace=client",
     "test": "npm run test --workspace=shared",
     "seed": "npm run seed --workspace=server",
-    "reset-db": "npm run reset-db --workspace=server"
+    "reset-db": "npm run reset-db --workspace=server",
+    "init-empty-db": "npm run init-empty-db --workspace=server"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

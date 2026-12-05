@@ -6,6 +6,7 @@ import type {
   DocumentType,
   FloorTable,
   Ingredient,
+  IntegrationsPublicState,
   InventoryIntelligenceReport,
   InventoryMovement,
   MenuCategory,
@@ -14,6 +15,7 @@ import type {
   Order,
   OrderType,
   PaymentMethod,
+  PaymentSessionInfo,
   SelectedModifierInput,
   ServerCallEvent,
   StaffMember,
@@ -41,6 +43,7 @@ export interface BootstrapData {
   intelligence: InventoryIntelligenceReport;
   closings: DailyClosingReport[];
   messages: DepartmentMessage[];
+  integrations: IntegrationsPublicState;
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -272,4 +275,52 @@ export const api = {
     staffName: string;
   }) =>
     request<DailyClosingReport>('/api/closings', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // Integrations (Viva/EFT-POS, IRIS/DIAS, Apple/Google Pay, AADE myDATA/ΥΠΑΗΕΣ)
+  getIntegrations: () => request<IntegrationsPublicState>('/api/integrations'),
+  updateIntegration: (moduleId: 'viva' | 'iris' | 'wallets' | 'mydata', payload: Record<string, unknown>) =>
+    request<unknown>(`/api/integrations/${moduleId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  testIntegration: (moduleId: 'viva' | 'iris' | 'wallets' | 'mydata') =>
+    request<{ result: { ok: boolean; latencyMs: number; message: string }; integrations: IntegrationsPublicState }>(
+      `/api/integrations/${moduleId}/test`,
+      { method: 'POST' }
+    ),
+
+  // Live Payment Sessions & Fiscal QR/XML
+  initiateEftPos: (payload: {
+    orderId: string;
+    amount: number;
+    tipAmount?: number;
+    documentType?: DocumentType;
+    customerVatNumber?: string | null;
+    customerCompanyName?: string | null;
+    staffId?: string | null;
+    staffName: string;
+  }) => request<PaymentSessionInfo>('/api/payments/eftpos/initiate', { method: 'POST', body: JSON.stringify(payload) }),
+
+  initiateIris: (payload: {
+    orderId: string;
+    amount: number;
+    tipAmount?: number;
+    documentType?: DocumentType;
+    customerVatNumber?: string | null;
+    customerCompanyName?: string | null;
+    staffId?: string | null;
+    staffName: string;
+  }) => request<PaymentSessionInfo>('/api/payments/iris/initiate', { method: 'POST', body: JSON.stringify(payload) }),
+
+  pollPaymentSession: (sessionId: string) =>
+    request<{ session: PaymentSessionInfo; order: Order | null }>(`/api/payments/sessions/${sessionId}`),
+
+  confirmPaymentSession: (sessionId: string, payload?: { authCode?: string; cardLast4?: string }) =>
+    request<Order>(`/api/payments/sessions/${sessionId}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    }),
+
+  getOrderFiscal: (orderId: string) =>
+    request<{ order: Order; xml: string }>(`/api/orders/${orderId}/fiscal`),
+
+  retryMyDataTransmit: (orderId: string) =>
+    request<Order>(`/api/orders/${orderId}/mydata/transmit`, { method: 'POST' }),
 };

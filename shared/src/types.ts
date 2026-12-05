@@ -49,6 +49,134 @@ export type PaymentMethod = 'cash' | 'eft_pos' | 'iris' | 'apple_google_pay';
 
 export type DocumentType = 'receipt' | 'invoice';
 
+export type IntegrationMode = 'demo' | 'sandbox' | 'production';
+
+export type EftPosProviderType =
+  | 'viva_cloud_terminal'
+  | 'cardlink_worldline'
+  | 'nexi_greece'
+  | 'epay_euronet'
+  | 'eurobank_worldline'
+  | 'nbg_pay';
+
+export type IrisProviderType =
+  | 'viva_iris'
+  | 'dias_direct'
+  | 'eurobank_iris'
+  | 'alpha_iris'
+  | 'piraeus_iris'
+  | 'nbg_iris'
+  | 'static_qr_manual';
+
+export type WalletProviderType =
+  | 'viva_nfc'
+  | 'pos_nfc_passthrough'
+  | 'stripe_terminal'
+  | 'apple_pay_direct'
+  | 'google_pay_direct';
+
+export type MyDataProviderType =
+  | 'aade_mydata_direct'
+  | 'ypahes_epsilon'
+  | 'ypahes_softone'
+  | 'ypahes_prosvasis'
+  | 'ypahes_simply'
+  | 'ypahes_generic'
+  | 'fhm_local_bridge';
+
+export interface VivaIntegrationPublicConfig {
+  enabled: boolean;
+  mode: IntegrationMode;
+  provider: EftPosProviderType;
+  merchantId: string;
+  clientId: string;
+  hasClientSecret: boolean;
+  clientSecretPreview: string;
+  terminalId: string;
+  cashRegisterId: string;
+  sourceCode: string;
+  apiBaseUrl: string;
+  aadeInterconnectionEnabled: boolean;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface WalletIntegrationPublicConfig {
+  enabled: boolean;
+  mode: IntegrationMode;
+  provider: WalletProviderType;
+  applePayEnabled: boolean;
+  googlePayEnabled: boolean;
+  appleMerchantId: string;
+  googleMerchantId: string;
+  gatewayApiUrl: string;
+  hasGatewayApiKey: boolean;
+  gatewayApiKeyPreview: string;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface IrisIntegrationPublicConfig {
+  enabled: boolean;
+  mode: IntegrationMode;
+  provider: IrisProviderType;
+  merchantId: string;
+  merchantAfm: string;
+  iban: string;
+  apiBaseUrl: string;
+  hasApiKey: boolean;
+  apiKeyPreview: string;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface MyDataIntegrationPublicConfig {
+  enabled: boolean;
+  mode: IntegrationMode;
+  provider: MyDataProviderType;
+  aadeUserId: string;
+  hasSubscriptionKey: boolean;
+  subscriptionKeyPreview: string;
+  ypahesApiUrl: string;
+  hasYpahesApiKey: boolean;
+  ypahesApiKeyPreview: string;
+  branchCode: number;
+  receiptSeries: string;
+  invoiceSeries: string;
+  autoTransmitOnPay: boolean;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface IntegrationsPublicState {
+  viva: VivaIntegrationPublicConfig;
+  iris: IrisIntegrationPublicConfig;
+  wallets: WalletIntegrationPublicConfig;
+  mydata: MyDataIntegrationPublicConfig;
+}
+
+export interface PaymentSessionInfo {
+  sessionId: string;
+  orderId: string;
+  method: PaymentMethod;
+  mode: IntegrationMode;
+  provider: string;
+  amount: number;
+  tipAmount: number;
+  status: 'connecting' | 'awaiting_customer' | 'approved' | 'declined' | 'expired';
+  qrPayload?: string | null;
+  qrSvgDataUrl?: string | null;
+  externalRef?: string | null;
+  authCode?: string | null;
+  cardLast4?: string | null;
+  message?: string | null;
+  createdAt: string;
+}
+
 export interface StoreSettings {
   storeName: string;
   storeSubtitle: string;
@@ -459,6 +587,11 @@ export interface Order {
   customerVatNumber: string | null;
   customerCompanyName: string | null;
   mydataMark: string | null;
+  mydataUid: string | null;
+  mydataQrUrl: string | null;
+  mydataQrDataUrl: string | null;
+  mydataStatus: 'none' | 'demo' | 'transmitted' | 'failed';
+  mydataError: string | null;
   subtotal: number;
   netTotal: number;
   vat13Net: number;

@@ -7,12 +7,15 @@
     "start": "tsx src/index.ts",
     "build": "tsc --noEmit",
     "seed": "tsx src/db/seedCli.ts",
-    "reset-db": "tsx src/db/seedCli.ts --reset"
+    "reset-db": "tsx src/db/seedCli.ts --reset",
+    "init-empty-db": "tsx src/db/seedCli.ts --empty"
   },
   "dependencies": {
     "@roastline/shared": "*",
+    "@types/qrcode": "^1.5.6",
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "qrcode": "^1.5.4",
     "ws": "^8.18.1"
   },
   "devDependencies": {

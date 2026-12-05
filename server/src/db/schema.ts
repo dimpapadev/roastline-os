@@ -332,6 +332,37 @@ export function initSchema(): void {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS integration_configs (
+      module_id TEXT PRIMARY KEY,
+      config_json TEXT NOT NULL,
+      encrypted_secrets_json TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_sessions (
+      session_id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      method TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      amount REAL NOT NULL,
+      tip_amount REAL NOT NULL DEFAULT 0,
+      document_type TEXT NOT NULL DEFAULT 'receipt',
+      customer_vat_number TEXT,
+      customer_company_name TEXT,
+      staff_id TEXT,
+      staff_name TEXT NOT NULL DEFAULT 'Staff',
+      status TEXT NOT NULL DEFAULT 'connecting',
+      qr_payload TEXT,
+      external_ref TEXT,
+      auth_code TEXT,
+      card_last4 TEXT,
+      message TEXT,
+      settled INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_messages_created ON department_messages(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);
@@ -346,4 +377,16 @@ export function initSchema(): void {
   if (!settingsCols.some((c) => c.name === 'snow_enabled')) {
     db.exec('ALTER TABLE store_settings ADD COLUMN snow_enabled INTEGER NOT NULL DEFAULT 0;');
   }
+
+  const ordCols = db.prepare('PRAGMA table_info(orders)').all() as { name: string }[];
+  const ensureOrderCol = (name: string, def: string) => {
+    if (!ordCols.some((c) => c.name === name)) {
+      db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${def};`);
+    }
+  };
+  ensureOrderCol('mydata_uid', 'TEXT');
+  ensureOrderCol('mydata_qr_url', 'TEXT');
+  ensureOrderCol('mydata_status', "TEXT NOT NULL DEFAULT 'none'");
+  ensureOrderCol('mydata_error', 'TEXT');
+  ensureOrderCol('mydata_xml', 'TEXT');
 }
