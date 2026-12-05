@@ -6,11 +6,13 @@ import {
   CheckCircle2,
   Code2,
   CreditCard,
+  Gift,
   Loader2,
   Printer,
   QrCode,
   Receipt,
   RefreshCw,
+  Search,
   Smartphone,
   Split,
   Wifi,
@@ -20,6 +22,7 @@ import {
   formatEur,
   roundCurrency,
   type DocumentType,
+  type LoyaltyMember,
   type Order,
   type PaymentMethod,
   type PaymentSessionInfo,
@@ -48,10 +51,23 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   const [customAmount, setCustomAmount] = useState<string>(String(initialOrder.remainingAmount));
 
-  // Greek Fiscal Document state
+  // Greek Fiscal Document state (with B2B GSIS lookup)
   const [docType, setDocType] = useState<DocumentType>(initialOrder.documentType || 'receipt');
   const [customerAfm, setCustomerAfm] = useState<string>(initialOrder.customerVatNumber || '');
   const [customerCompany, setCustomerCompany] = useState<string>(initialOrder.customerCompanyName || '');
+  const [customerDoy, setCustomerDoy] = useState<string>(initialOrder.customerDoy || '');
+  const [customerAddress, setCustomerAddress] = useState<string>(initialOrder.customerAddress || '');
+  const [customerKad, setCustomerKad] = useState<string>(initialOrder.customerKad || '');
+  const [afmLookingUp, setAfmLookingUp] = useState(false);
+
+  // Loyalty Stamp Card state
+  const [loyaltyPhone, setLoyaltyPhone] = useState('');
+  const [loyaltyMember, setLoyaltyMember] = useState<LoyaltyMember | null>(null);
+  const [loyaltyBusy, setLoyaltyBusy] = useState(false);
+
+  // ESC/POS 80mm thermal receipt preview
+  const [escPosText, setEscPosText] = useState<string | null>(null);
+  const [showEscPos, setShowEscPos] = useState(false);
 
   // Live Provider Session state
   const [method, setMethod] = useState<PaymentMethod>('eft_pos');
@@ -178,6 +194,84 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
     }
   };
 
+  const handleAfmLookup = async (overrideAfm?: string) => {
+    const target = (overrideAfm ?? customerAfm).replace(/\D/g, '');
+    if (target.length !== 9) {
+      showToast({ type: 'warning', title: lang === 'el' ? 'Εισάγετε 9 ψηφία ΑΦΜ' : 'Enter 9-digit Greek AFM' });
+      return;
+    }
+    setCustomerAfm(target);
+    setAfmLookingUp(true);
+    try {
+      const info = await api.lookupAfm(target);
+      if (info.companyName) setCustomerCompany(info.companyName);
+      if (info.doy) setCustomerDoy(info.doy);
+      if (info.address) setCustomerAddress(info.address);
+      if (info.professionKad) setCustomerKad(info.professionKad);
+      showToast({
+        type: info.validChecksum ? 'success' : 'warning',
+        title: info.validChecksum
+          ? lang === 'el'
+            ? `Έγκυρο ΑΦΜ (${info.source === 'directory' ? 'Αρχείο' : 'ΓΓΠΣ/ΑΑΔΕ'})`
+            : `Valid Greek AFM (${info.source})`
+          : lang === 'el'
+          ? 'Προσοχή: Το ΑΦΜ δεν πέρασε τον έλεγχο Mod-11'
+          : 'Warning: AFM failed Mod-11 checksum',
+        description: info.companyName || undefined,
+      });
+    } catch (err) {
+      showToast({ type: 'error', title: err instanceof Error ? err.message : 'AFM lookup failed' });
+    } finally {
+      setAfmLookingUp(false);
+    }
+  };
+
+  const handleLoyaltyLookup = async () => {
+    const phone = loyaltyPhone.replace(/\s+/g, '').trim();
+    if (!phone) return;
+    setLoyaltyBusy(true);
+    try {
+      const matches = await api.listLoyalty(phone);
+      const exact = matches.find((m) => m.phone === phone) ?? matches[0];
+      if (exact) {
+        setLoyaltyMember(exact);
+      } else {
+        const created = await api.upsertLoyalty({ phone, name: `Πελάτης ${phone.slice(-4)}` });
+        setLoyaltyMember(created);
+        showToast({ type: 'success', title: lang === 'el' ? 'Νέο μέλος Loyalty εγγράφηκε!' : 'New Loyalty member enrolled!' });
+      }
+    } catch (err) {
+      showToast({ type: 'error', title: err instanceof Error ? err.message : 'Loyalty error' });
+    } finally {
+      setLoyaltyBusy(false);
+    }
+  };
+
+  const handleRedeemFreeCoffee = async () => {
+    if (!loyaltyMember) return;
+    try {
+      const updated = await api.redeemLoyalty(loyaltyMember.id);
+      setLoyaltyMember(updated);
+      showToast({ type: 'success', title: lang === 'el' ? 'Εξαργυρώθηκε 1 Δωρεάν Καφές!' : '1 Free Coffee redeemed!' });
+    } catch (err) {
+      showToast({ type: 'error', title: err instanceof Error ? err.message : 'Redeem error' });
+    }
+  };
+
+  const loadEscPos = async () => {
+    if (escPosText) {
+      setShowEscPos((v) => !v);
+      return;
+    }
+    try {
+      const res = await api.getEscPosReceipt(order.id);
+      setEscPosText(res.escPosText);
+      setShowEscPos(true);
+    } catch {
+      // ignore
+    }
+  };
+
   // Direct settlement for Cash & Mobile Wallet NFC
   const commitDirectPayment = async () => {
     if (paymentBaseAmount <= 0 || submitting || !validateInvoiceAfm()) return;
@@ -191,6 +285,19 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
         documentType: docType,
         customerVatNumber: docType === 'invoice' ? customerAfm.trim() : null,
         customerCompanyName: docType === 'invoice' ? customerCompany.trim() : null,
+        customerDoy: docType === 'invoice' ? customerDoy.trim() : null,
+        customerAddress: docType === 'invoice' ? customerAddress.trim() : null,
+        customerKad: docType === 'invoice' ? customerKad.trim() : null,
+        paidItemIds: splitMode === 'items' ? selectedItemIds : [],
+        splitLabel:
+          splitMode === 'equal'
+            ? `Split 1/${splitWays}`
+            : splitMode === 'items'
+            ? `Split (${selectedItemIds.length} items)`
+            : splitMode === 'custom'
+            ? 'Partial'
+            : null,
+        loyaltyMemberId: loyaltyMember?.id ?? null,
         providerName:
           method === 'apple_google_pay'
             ? `${integrations?.wallets.provider || 'viva_nfc'} (${(integrations?.wallets.mode || 'demo').toUpperCase()})`
@@ -454,9 +561,25 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
                 )}
               </div>
             )}
+            {showEscPos && escPosText && (
+              <div className="bg-zinc-950 text-emerald-300 rounded-2xl p-4 border border-zinc-800">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                  ESC/POS 80mm Thermal Printer Stream (42 cols)
+                </div>
+                <pre className="text-[11px] font-mono-num whitespace-pre overflow-x-auto leading-snug">{escPosText}</pre>
+              </div>
+            )}
           </div>
 
-          <div className="px-5 py-3.5 bg-white border-t border-stone-200 flex items-center justify-end gap-2">
+          <div className="px-5 py-3.5 bg-white border-t border-stone-200 flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={loadEscPos}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>ESC/POS 80mm</span>
+            </button>
             <button
               type="button"
               onClick={() => window.print()}
@@ -645,10 +768,112 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
               </div>
               {docType === 'invoice' && (
                 <div className="mt-2.5 space-y-2 bg-white p-3 rounded-xl border border-stone-200">
-                  <input type="text" maxLength={9} value={customerAfm} onChange={(e) => setCustomerAfm(e.target.value.replace(/\D/g, ''))} placeholder={t(lang, 'customerAfm')} className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs font-mono-num" />
-                  <input type="text" value={customerCompany} onChange={(e) => setCustomerCompany(e.target.value)} placeholder={t(lang, 'customerCompany')} className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs" />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      maxLength={9}
+                      value={customerAfm}
+                      onChange={(e) => setCustomerAfm(e.target.value.replace(/\D/g, ''))}
+                      placeholder={t(lang, 'customerAfm')}
+                      className="flex-1 px-3 py-2 rounded-lg border border-stone-300 text-xs font-mono-num"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAfmLookup()}
+                      disabled={afmLookingUp}
+                      className="px-2.5 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      {afmLookingUp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                      <span>ΓΓΠΣ</span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAfmLookup('094014201')}
+                    className="text-[10px] font-semibold text-amber-700 hover:underline cursor-pointer"
+                  >
+                    {lang === 'el' ? 'Δοκιμή ΑΦΜ: 094014201' : 'Try sample AFM: 094014201'}
+                  </button>
+                  <input
+                    type="text"
+                    value={customerCompany}
+                    onChange={(e) => setCustomerCompany(e.target.value)}
+                    placeholder={t(lang, 'customerCompany')}
+                    className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="text"
+                      value={customerDoy}
+                      onChange={(e) => setCustomerDoy(e.target.value)}
+                      placeholder={lang === 'el' ? 'Δ.Ο.Υ.' : 'Tax Office (DOY)'}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      value={customerAddress}
+                      onChange={(e) => setCustomerAddress(e.target.value)}
+                      placeholder={lang === 'el' ? 'Διεύθυνση' : 'Address'}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-[11px]"
+                    />
+                  </div>
                 </div>
               )}
+
+              {/* Loyalty Stamp Card Quick Attach */}
+              <div className="pt-3 border-t border-stone-200 mt-3">
+                <div className="text-xs font-bold text-stone-700 flex items-center gap-1.5 mb-1.5">
+                  <Gift className="w-3.5 h-3.5 text-amber-600" />
+                  <span>{lang === 'el' ? 'Κάρτα Πιστότητας (Σφραγίδες)' : 'Loyalty Stamp Card'}</span>
+                </div>
+                {loyaltyMember ? (
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-stone-900 truncate">{loyaltyMember.name}</div>
+                      <div className="text-[11px] text-amber-800 font-mono-num">
+                        {loyaltyMember.stamps}/{loyaltyMember.stampsPerReward} {lang === 'el' ? 'σφραγίδες' : 'stamps'} •{' '}
+                        {loyaltyMember.points} pts
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {loyaltyMember.freeCoffeesAvailable > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleRedeemFreeCoffee}
+                          className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          {lang === 'el' ? `Δώρο (${loyaltyMember.freeCoffeesAvailable})` : `Free (${loyaltyMember.freeCoffeesAvailable})`}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setLoyaltyMember(null)}
+                        className="p-1 text-stone-500 hover:text-stone-900 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex gap-1.5">
+                    <input
+                      type="tel"
+                      value={loyaltyPhone}
+                      onChange={(e) => setLoyaltyPhone(e.target.value)}
+                      placeholder={lang === 'el' ? 'Κινητό πελάτη (π.χ. 69...)' : 'Customer phone (e.g. 69...)'}
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-mono-num"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleLoyaltyLookup}
+                      disabled={loyaltyBusy}
+                      className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      {loyaltyBusy ? '...' : lang === 'el' ? 'Έλεγχος' : 'Check'}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

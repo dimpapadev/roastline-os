@@ -96,8 +96,61 @@ import {
   listVendors,
   updateVendor,
 } from '../services/vendorService.js';
+import {
+  awardLoyaltyForOrder,
+  createShiftSchedule,
+  declareScheduleToErgani,
+  deleteB2BCustomer,
+  deleteComboRule,
+  deleteShiftSchedule,
+  getAuto86SyncStatus,
+  ingestDeliveryOrder,
+  listB2BCustomers,
+  listComboRules,
+  listDeliveryChannels,
+  listLoyaltyMembers,
+  listShiftSchedules,
+  listTipPoolDistributions,
+  lookupGreekAfm,
+  previewTipPool,
+  redeemLoyaltyFreeCoffee,
+  saveB2BCustomer,
+  saveComboRule,
+  saveTipPoolDistribution,
+  updateDeliveryChannel,
+  upsertLoyaltyMember,
+} from '../services/greekMarketService.js';
+import {
+  autoDraftPurchaseOrdersFromLowStock,
+  createStocktakeSession,
+  generateEscPosReceiptPayload,
+  getDemandForecast,
+  getLossPreventionAudit,
+  getMenuEngineeringReport,
+  listPurchaseOrders,
+  listStocktakeSessions,
+  markPurchaseOrderSent,
+  parseSupplierInvoiceOcrText,
+  receivePurchaseOrder,
+} from '../services/supplyChainIntelService.js';
+import {
+  acknowledgeGuestServiceRequest,
+  createGuestQrOrder,
+  createGuestServiceRequest,
+  createReservation,
+  deleteReservation,
+  getPickupBoardState,
+  getPublicTableExperience,
+  listGuestServiceRequests,
+  listReservations,
+  mergeTableOrders,
+  saveFloorLayoutBatch,
+  setTicketCourseHold,
+  settleGuestQrPayment,
+  updateReservationStatus,
+} from '../services/guestAndFloorService.js';
 import { realtimeHub } from '../ws/hub.js';
-import type { ServerCallEvent, TicketStatus } from '@roastline/shared';
+import type { DeliveryPlatform, ServerCallEvent, TicketStatus } from '@roastline/shared';
 
 export const apiRouter = Router();
 
@@ -351,6 +404,27 @@ apiRouter.post('/orders/:id/payments', async (req, res) => {
     let order = recordOrderPayment({ ...req.body, orderId: req.params.id });
     if (order.paymentStatus === 'paid') {
       order = await transmitOrderToMyData(order.id);
+      if (order.loyaltyMemberId) {
+        try {
+          const coffeeCount = order.items.reduce((a, i) => a + i.quantity, 0);
+          awardLoyaltyForOrder(order.loyaltyMemberId, order.grandTotal, Math.max(1, coffeeCount));
+        } catch {
+          // non-blocking loyalty credit
+        }
+      }
+      if (order.documentType === 'invoice' && order.customerVatNumber && order.customerCompanyName) {
+        try {
+          saveB2BCustomer({
+            afm: order.customerVatNumber,
+            companyName: order.customerCompanyName,
+            doy: order.customerDoy ?? '',
+            address: order.customerAddress ?? '',
+            professionKad: order.customerKad ?? '',
+          });
+        } catch {
+          // non-blocking directory save
+        }
+      }
     }
     realtimeHub.broadcast({ type: 'order:updated', order });
     realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
@@ -939,5 +1013,361 @@ apiRouter.post('/webhooks/iris', async (req, res) => {
     res.json({ received: true });
   } catch {
     res.json({ received: true });
+  }
+});
+
+// =============================================================================
+// EXPANDED PLATFORM ENDPOINTS (Guest QR, Pickup, Split/Merge, B2B, Delivery,
+// Loyalty/Combos, PO/Stocktake/OCR, Menu Engineering, Forecast, Audit, Rota/Tips)
+// =============================================================================
+
+// 1. Table Merge, Floor Layout & Course Hold/Fire
+apiRouter.post('/tables/merge', (req, res) => {
+  try {
+    const { sourceTableId, targetTableId } = req.body ?? {};
+    const result = mergeTableOrders(String(sourceTableId), String(targetTableId));
+    realtimeHub.broadcast({ type: 'order:updated', order: result.targetOrder });
+    realtimeHub.broadcast({ type: 'tables:updated', tables: result.tables });
+    realtimeHub.broadcast({ type: 'analytics:refresh' });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to merge tables' });
+  }
+});
+
+apiRouter.put('/tables/layout', (req, res) => {
+  try {
+    const tables = saveFloorLayoutBatch(req.body?.tables ?? []);
+    realtimeHub.broadcast({ type: 'tables:updated', tables });
+    res.json(tables);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save floor layout' });
+  }
+});
+
+apiRouter.patch('/tickets/:id/course-hold', (req, res) => {
+  try {
+    const ticket = setTicketCourseHold(req.params.id, Boolean(req.body?.hold));
+    realtimeHub.broadcast({ type: 'ticket:updated', ticket });
+    res.json(ticket);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update course hold' });
+  }
+});
+
+// 2. Reservations & Waitlist
+apiRouter.get('/reservations', (_req, res) => res.json(listReservations()));
+apiRouter.post('/reservations', (req, res) => {
+  try {
+    const item = createReservation(req.body);
+    realtimeHub.broadcast({ type: 'reservations:updated' });
+    res.status(201).json(item);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create reservation' });
+  }
+});
+apiRouter.patch('/reservations/:id', (req, res) => {
+  try {
+    const item = updateReservationStatus(req.params.id, req.body?.status, req.body?.tableId);
+    realtimeHub.broadcast({ type: 'reservations:updated' });
+    res.json(item);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update reservation' });
+  }
+});
+apiRouter.delete('/reservations/:id', (req, res) => {
+  deleteReservation(req.params.id);
+  realtimeHub.broadcast({ type: 'reservations:updated' });
+  res.status(204).end();
+});
+
+// 3. Public Guest QR Table Experience & Live Pickup Display
+apiRouter.get('/public/table/:token', (req, res) => {
+  try {
+    res.json(getPublicTableExperience(req.params.token));
+  } catch (err) {
+    res.status(404).json({ error: err instanceof Error ? err.message : 'Table not found' });
+  }
+});
+
+apiRouter.post('/public/table/:token/orders', (req, res) => {
+  try {
+    const order = createGuestQrOrder({
+      token: req.params.token,
+      guestName: req.body?.guestName,
+      notes: req.body?.notes,
+      items: req.body?.items ?? [],
+    });
+    realtimeHub.broadcast({ type: 'order:created', order });
+    realtimeHub.broadcast({ type: 'inventory:updated', ingredients: listIngredients() });
+    realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
+    realtimeHub.broadcast({ type: 'analytics:refresh' });
+    res.status(201).json(order);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Guest order failed' });
+  }
+});
+
+apiRouter.post('/public/table/:token/request', (req, res) => {
+  try {
+    const request = createGuestServiceRequest({
+      token: req.params.token,
+      type: req.body?.type ?? 'waiter',
+      note: req.body?.note,
+    });
+    realtimeHub.broadcast({ type: 'guest:request', request });
+    realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
+    res.status(201).json(request);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Service request failed' });
+  }
+});
+
+apiRouter.post('/public/table/:token/pay', async (req, res) => {
+  try {
+    let order = settleGuestQrPayment({
+      token: req.params.token,
+      method: req.body?.method ?? 'iris',
+      amount: Number(req.body?.amount) || 0,
+      tipAmount: Number(req.body?.tipAmount) || 0,
+      paidItemIds: req.body?.paidItemIds ?? [],
+      splitLabel: req.body?.splitLabel ?? 'QR Pay-at-Table',
+    });
+    if (order.paymentStatus === 'paid') {
+      order = await transmitOrderToMyData(order.id);
+    }
+    realtimeHub.broadcast({ type: 'order:updated', order });
+    realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
+    realtimeHub.broadcast({ type: 'analytics:refresh' });
+    res.json(order);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Guest payment failed' });
+  }
+});
+
+apiRouter.get('/guest-requests', (req, res) => {
+  res.json(listGuestServiceRequests(req.query.all === 'true'));
+});
+
+apiRouter.post('/guest-requests/:id/ack', (req, res) => {
+  try {
+    const r = acknowledgeGuestServiceRequest(req.params.id);
+    realtimeHub.broadcast({ type: 'guest:request', request: r });
+    res.json(r);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Ack failed' });
+  }
+});
+
+apiRouter.get('/public/pickup-board', (_req, res) => {
+  res.json(getPickupBoardState());
+});
+
+// 4. Greek B2B ΑΦΜ Lookup & Directory
+apiRouter.get('/b2b/lookup/:afm', (req, res) => {
+  try {
+    res.json(lookupGreekAfm(req.params.afm));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'ΑΦΜ lookup failed' });
+  }
+});
+apiRouter.get('/b2b/customers', (_req, res) => res.json(listB2BCustomers()));
+apiRouter.post('/b2b/customers', (req, res) => {
+  try {
+    res.status(201).json(saveB2BCustomer(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save B2B customer' });
+  }
+});
+apiRouter.delete('/b2b/customers/:id', (req, res) => {
+  deleteB2BCustomer(req.params.id);
+  res.status(204).end();
+});
+
+// 5. Delivery Aggregator Hub (efood / Wolt / Box / Direct)
+apiRouter.get('/delivery/channels', (_req, res) => {
+  res.json({ channels: listDeliveryChannels(), auto86: getAuto86SyncStatus() });
+});
+apiRouter.put('/delivery/channels/:platform', (req, res) => {
+  try {
+    const ch = updateDeliveryChannel(req.params.platform as DeliveryPlatform, req.body ?? {});
+    realtimeHub.broadcast({ type: 'delivery:updated' });
+    res.json(ch);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update channel' });
+  }
+});
+apiRouter.post('/webhooks/delivery/:platform', (req, res) => {
+  try {
+    const order = ingestDeliveryOrder({
+      platform: req.params.platform as DeliveryPlatform,
+      customerName: req.body?.customerName,
+      externalOrderCode: req.body?.externalOrderCode,
+      notes: req.body?.notes,
+      items: req.body?.items,
+    });
+    realtimeHub.broadcast({ type: 'order:created', order });
+    realtimeHub.broadcast({ type: 'inventory:updated', ingredients: listIngredients() });
+    realtimeHub.broadcast({ type: 'delivery:updated' });
+    realtimeHub.broadcast({ type: 'analytics:refresh' });
+    res.status(201).json(order);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Delivery ingestion failed' });
+  }
+});
+
+// 6. Loyalty Members & Happy Hour / Combos
+apiRouter.get('/loyalty', (req, res) => res.json(listLoyaltyMembers(req.query.q ? String(req.query.q) : undefined)));
+apiRouter.post('/loyalty', (req, res) => {
+  try {
+    res.status(201).json(upsertLoyaltyMember(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Loyalty save failed' });
+  }
+});
+apiRouter.post('/loyalty/:id/award', (req, res) => {
+  try {
+    res.json(awardLoyaltyForOrder(req.params.id, Number(req.body?.amountEur) || 4, Number(req.body?.stamps) || 1));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Award failed' });
+  }
+});
+apiRouter.post('/loyalty/:id/redeem', (req, res) => {
+  try {
+    res.json(redeemLoyaltyFreeCoffee(req.params.id));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Redeem failed' });
+  }
+});
+
+apiRouter.get('/combos', (_req, res) => res.json(listComboRules()));
+apiRouter.post('/combos', (req, res) => {
+  try {
+    res.status(201).json(saveComboRule(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Combo save failed' });
+  }
+});
+apiRouter.delete('/combos/:id', (req, res) => {
+  deleteComboRule(req.params.id);
+  res.status(204).end();
+});
+
+// 7. Purchase Orders, Goods-In & Invoice OCR + Physical Stocktake
+apiRouter.get('/purchase-orders', (_req, res) => res.json(listPurchaseOrders()));
+apiRouter.post('/purchase-orders/auto-draft', (_req, res) => {
+  try {
+    const created = autoDraftPurchaseOrdersFromLowStock();
+    res.status(201).json(created);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Auto-draft PO failed' });
+  }
+});
+apiRouter.post('/purchase-orders/:id/send', (req, res) => {
+  try {
+    res.json(markPurchaseOrderSent(req.params.id));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to mark PO sent' });
+  }
+});
+apiRouter.post('/purchase-orders/:id/receive', (req, res) => {
+  try {
+    const po = receivePurchaseOrder({
+      poId: req.params.id,
+      invoiceNumber: req.body?.invoiceNumber,
+      staffId: req.body?.staffId ?? null,
+      staffName: req.body?.staffName || 'Manager',
+      lines: req.body?.lines,
+    });
+    realtimeHub.broadcast({ type: 'inventory:updated', ingredients: listIngredients() });
+    realtimeHub.broadcast({ type: 'analytics:refresh' });
+    res.json(po);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to receive PO' });
+  }
+});
+apiRouter.post('/purchase-orders/ocr-parse', (req, res) => {
+  res.json(parseSupplierInvoiceOcrText(String(req.body?.text ?? '')));
+});
+
+apiRouter.get('/stocktakes', (_req, res) => res.json(listStocktakeSessions()));
+apiRouter.post('/stocktakes', (req, res) => {
+  try {
+    const session = createStocktakeSession({
+      title: req.body?.title,
+      staffId: req.body?.staffId ?? null,
+      staffName: req.body?.staffName || 'Manager',
+      counts: req.body?.counts ?? [],
+      applyAdjustments: Boolean(req.body?.applyAdjustments),
+    });
+    if (req.body?.applyAdjustments) {
+      realtimeHub.broadcast({ type: 'inventory:updated', ingredients: listIngredients() });
+    }
+    res.status(201).json(session);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Stocktake failed' });
+  }
+});
+
+// 8. Menu Engineering BCG Matrix, Weather Demand Forecast & Loss Prevention Audit
+apiRouter.get('/intelligence/menu-engineering', (req, res) => {
+  const target = req.query.target ? Number(req.query.target) : 28;
+  res.json(getMenuEngineeringReport(target));
+});
+apiRouter.get('/intelligence/forecast', (req, res) => {
+  const weather = (req.query.weather as 'sunny_hot' | 'mild' | 'rainy_cold') || 'sunny_hot';
+  res.json(getDemandForecast(weather));
+});
+apiRouter.get('/intelligence/loss-prevention', (_req, res) => {
+  res.json(getLossPreventionAudit());
+});
+
+// 9. ERGANI II Weekly Rota & Tip Pool Engine
+apiRouter.get('/rota', (req, res) => res.json(listShiftSchedules(req.query.from ? String(req.query.from) : undefined)));
+apiRouter.post('/rota', (req, res) => {
+  try {
+    res.status(201).json(createShiftSchedule(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Rota creation failed' });
+  }
+});
+apiRouter.post('/rota/:id/ergani-declare', (req, res) => {
+  try {
+    res.json(declareScheduleToErgani(req.params.id));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'ERGANI declaration failed' });
+  }
+});
+apiRouter.delete('/rota/:id', (req, res) => {
+  deleteShiftSchedule(req.params.id);
+  res.status(204).end();
+});
+
+apiRouter.get('/tips/preview', (req, res) => {
+  const method = (req.query.method as 'hours' | 'equal' | 'role_weighted') || 'role_weighted';
+  const custom = req.query.total !== undefined && req.query.total !== '' ? Number(req.query.total) : undefined;
+  res.json(previewTipPool(method, custom));
+});
+apiRouter.get('/tips/history', (_req, res) => res.json(listTipPoolDistributions()));
+apiRouter.post('/tips/distribute', (req, res) => {
+  try {
+    res.status(201).json(
+      saveTipPoolDistribution({
+        method: req.body?.method || 'role_weighted',
+        totalTips: req.body?.totalTips !== undefined ? Number(req.body.totalTips) : undefined,
+        createdBy: req.body?.createdBy || 'Manager',
+      })
+    );
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Tip distribution failed' });
+  }
+});
+
+// 10. ESC/POS 80mm Thermal Receipt Payload
+apiRouter.get('/orders/:id/escpos', (req, res) => {
+  try {
+    res.json(generateEscPosReceiptPayload(req.params.id));
+  } catch (err) {
+    res.status(404).json({ error: err instanceof Error ? err.message : 'Order not found' });
   }
 });

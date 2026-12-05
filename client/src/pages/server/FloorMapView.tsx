@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
   BellRing,
@@ -6,13 +6,15 @@ import {
   Clock,
   CreditCard,
   LayoutGrid,
+  Monitor,
   Plus,
   Receipt,
   ShoppingBag,
+  Sparkles,
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
-import { formatEur, type FloorTable, type Order, type TableZone } from '@roastline/shared';
+import { formatEur, type FloorTable, type GuestServiceRequest, type Order, type TableZone } from '@roastline/shared';
 import { useStore } from '../../context/StoreContext';
 import { loc, t } from '../../i18n/translations';
 import { api } from '../../api/client';
@@ -35,6 +37,26 @@ export function FloorMapView({
   const { lang, tables, orders, tickets, currentStaff, showToast } = useStore();
   const [selectedZone, setSelectedZone] = useState<'ALL' | TableZone>('ALL');
   const [mobileSection, setMobileSection] = useState<'floor' | 'orders'>('floor');
+  const [guestRequests, setGuestRequests] = useState<GuestServiceRequest[]>([]);
+
+  useEffect(() => {
+    const load = () => {
+      api.listGuestRequests().then(setGuestRequests).catch(() => {});
+    };
+    load();
+    const timer = window.setInterval(load, 8000);
+    return () => window.clearInterval(timer);
+  }, [orders.length]);
+
+  const handleAckGuestRequest = async (id: string) => {
+    try {
+      await api.ackGuestRequest(id);
+      setGuestRequests((prev) => prev.filter((r) => r.id !== id));
+      showToast({ type: 'success', title: lang === 'el' ? 'Κλήση τραπεζιού εξυπηρετήθηκε' : 'Guest call acknowledged' });
+    } catch {
+      // ignore
+    }
+  };
 
   const orderById = useMemo(() => new Map(orders.map((o) => [o.id, o])), [orders]);
 
@@ -224,15 +246,62 @@ export function FloorMapView({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={onStartTakeaway}
-              className="btn-tactile inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] hover:from-[#b87638] hover:to-[#9e5d22] text-white font-semibold text-xs shadow-sm cursor-pointer shrink-0"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              <span>{t(lang, 'takeawayOrder')}</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href="/display/pickup"
+                target="_blank"
+                rel="noreferrer"
+                className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-semibold text-xs cursor-pointer"
+                title={lang === 'el' ? 'Οθόνη Παραλαβής Πελατών (TV)' : 'Customer Pickup Display Screen'}
+              >
+                <Monitor className="w-4 h-4 text-[#b06b2c]" />
+                <span className="hidden md:inline">{lang === 'el' ? 'Οθόνη Παραλαβής' : 'Pickup TV'}</span>
+              </a>
+              <button
+                type="button"
+                onClick={onStartTakeaway}
+                className="btn-tactile inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] hover:from-[#b87638] hover:to-[#9e5d22] text-white font-semibold text-xs shadow-sm cursor-pointer shrink-0"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>{t(lang, 'takeawayOrder')}</span>
+              </button>
+            </div>
           </div>
+
+          {/* Live Guest QR Service Requests Banner */}
+          {guestRequests.length > 0 && (
+            <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 space-y-2 animate-view-in">
+              <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase tracking-wider">
+                <Sparkles className="w-4 h-4 text-amber-600" />
+                <span>
+                  {lang === 'el' ? 'Κλήσεις Πελατών από QR Τραπεζιού' : 'Live QR Table Calls'} ({guestRequests.length})
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {guestRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="bg-white rounded-xl border border-amber-200 p-2.5 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-zinc-900">
+                        {req.tableLabel} •{' '}
+                        <span className="text-amber-700 uppercase">{req.type}</span>
+                      </div>
+                      {req.note && <div className="text-[11px] text-zinc-500 truncate">{req.note}</div>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleAckGuestRequest(req.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
+                    >
+                      {lang === 'el' ? 'ΟΚ / Πάω' : 'Ack'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Ready-for-Pickup Quick Strip */}
           {readyTickets.length > 0 && (
@@ -323,7 +392,15 @@ export function FloorMapView({
                         <span className="truncate">{st.label}</span>
                       </span>
                       {activeOrder && (
-                        <span className="text-[11px] text-zinc-500 font-mono-num flex items-center gap-0.5 shrink-0">
+                        <span
+                          className={`text-[11px] font-mono-num flex items-center gap-0.5 shrink-0 px-1.5 py-0.5 rounded-md font-bold ${
+                            elapsedMins >= 90
+                              ? 'bg-rose-100 text-rose-700'
+                              : elapsedMins >= 45
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'text-zinc-500'
+                          }`}
+                        >
                           <Clock className="w-3 h-3" />
                           {elapsedMins}m
                         </span>

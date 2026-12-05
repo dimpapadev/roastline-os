@@ -366,6 +366,161 @@ export function initSchema(): void {
     CREATE INDEX IF NOT EXISTS idx_messages_created ON department_messages(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);
+
+    -- B2B Greek Customers (ΑΦΜ Directory)
+    CREATE TABLE IF NOT EXISTS b2b_customers (
+      id TEXT PRIMARY KEY,
+      afm TEXT NOT NULL UNIQUE,
+      company_name TEXT NOT NULL,
+      doy TEXT NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '',
+      profession_kad TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    -- Loyalty Members & Stamp Card
+    CREATE TABLE IF NOT EXISTS loyalty_members (
+      id TEXT PRIMARY KEY,
+      phone TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL DEFAULT '',
+      stamps INTEGER NOT NULL DEFAULT 0,
+      stamps_per_reward INTEGER NOT NULL DEFAULT 7,
+      points INTEGER NOT NULL DEFAULT 0,
+      free_coffees_available INTEGER NOT NULL DEFAULT 0,
+      total_spent REAL NOT NULL DEFAULT 0,
+      visits_count INTEGER NOT NULL DEFAULT 0,
+      tier TEXT NOT NULL DEFAULT 'bronze',
+      created_at TEXT NOT NULL,
+      last_visit_at TEXT
+    );
+
+    -- Happy Hour & Time-Based Combo Rules
+    CREATE TABLE IF NOT EXISTS combo_rules (
+      id TEXT PRIMARY KEY,
+      name_el TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      description_el TEXT NOT NULL DEFAULT '',
+      description_en TEXT NOT NULL DEFAULT '',
+      active INTEGER NOT NULL DEFAULT 1,
+      start_hour INTEGER NOT NULL DEFAULT 7,
+      end_hour INTEGER NOT NULL DEFAULT 11,
+      days_of_week_json TEXT NOT NULL DEFAULT '[0,1,2,3,4,5,6]',
+      discount_type TEXT NOT NULL DEFAULT 'percent',
+      discount_value REAL NOT NULL DEFAULT 15,
+      min_items INTEGER NOT NULL DEFAULT 2,
+      category_ids_json TEXT NOT NULL DEFAULT '[]'
+    );
+
+    -- Delivery Aggregator Channels (efood, Wolt, Box, Direct)
+    CREATE TABLE IF NOT EXISTS delivery_channels (
+      platform TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      mode TEXT NOT NULL DEFAULT 'demo',
+      commission_pct REAL NOT NULL DEFAULT 22,
+      auto_accept INTEGER NOT NULL DEFAULT 1,
+      store_external_id TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
+
+    -- Vendor Purchase Orders & Goods-In Receiving
+    CREATE TABLE IF NOT EXISTS purchase_orders (
+      id TEXT PRIMARY KEY,
+      po_number TEXT NOT NULL UNIQUE,
+      vendor_id TEXT REFERENCES vendors(id) ON DELETE SET NULL,
+      vendor_name TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'draft',
+      expected_date TEXT,
+      invoice_number TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      total_estimated REAL NOT NULL DEFAULT 0,
+      total_received REAL NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      sent_at TEXT,
+      received_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS purchase_order_items (
+      id TEXT PRIMARY KEY,
+      po_id TEXT NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
+      ingredient_id TEXT NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+      ingredient_name_el TEXT NOT NULL,
+      ingredient_name_en TEXT NOT NULL,
+      unit TEXT NOT NULL,
+      ordered_qty REAL NOT NULL,
+      received_qty REAL NOT NULL DEFAULT 0,
+      unit_cost REAL NOT NULL,
+      line_total REAL NOT NULL
+    );
+
+    -- Physical Stocktake & Shrinkage Variance Sessions
+    CREATE TABLE IF NOT EXISTS stocktake_sessions (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      staff_name TEXT NOT NULL,
+      total_variance_cost REAL NOT NULL DEFAULT 0,
+      items_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      completed_at TEXT
+    );
+
+    -- Table Reservations & Waitlist
+    CREATE TABLE IF NOT EXISTS reservations (
+      id TEXT PRIMARY KEY,
+      guest_name TEXT NOT NULL,
+      guest_phone TEXT NOT NULL DEFAULT '',
+      party_size INTEGER NOT NULL DEFAULT 2,
+      table_id TEXT REFERENCES floor_tables(id) ON DELETE SET NULL,
+      table_label TEXT NOT NULL DEFAULT '',
+      reserved_at TEXT NOT NULL,
+      duration_minutes INTEGER NOT NULL DEFAULT 90,
+      status TEXT NOT NULL DEFAULT 'confirmed',
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    -- Guest QR Service Requests ("Call Waiter", "Water", "Bill")
+    CREATE TABLE IF NOT EXISTS guest_service_requests (
+      id TEXT PRIMARY KEY,
+      table_id TEXT NOT NULL REFERENCES floor_tables(id) ON DELETE CASCADE,
+      table_label TEXT NOT NULL,
+      type TEXT NOT NULL DEFAULT 'waiter',
+      note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL
+    );
+
+    -- Weekly Rota & ERGANI II Work Card Declarations
+    CREATE TABLE IF NOT EXISTS shift_schedules (
+      id TEXT PRIMARY KEY,
+      staff_id TEXT NOT NULL REFERENCES staff(id) ON DELETE CASCADE,
+      staff_name TEXT NOT NULL,
+      role TEXT NOT NULL,
+      department_id TEXT,
+      work_date TEXT NOT NULL,
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      planned_hours REAL NOT NULL DEFAULT 8,
+      planned_cost_eur REAL NOT NULL DEFAULT 60,
+      ergani_status TEXT NOT NULL DEFAULT 'declared',
+      ergani_protocol TEXT,
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    -- Automated Tip Pool Distributions
+    CREATE TABLE IF NOT EXISTS tip_pool_distributions (
+      id TEXT PRIMARY KEY,
+      business_date TEXT NOT NULL,
+      total_tips REAL NOT NULL,
+      method TEXT NOT NULL DEFAULT 'role_weighted',
+      entries_json TEXT NOT NULL DEFAULT '[]',
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 
   // Safe live migrations for existing SQLite files (zero data loss)
@@ -389,4 +544,45 @@ export function initSchema(): void {
   ensureOrderCol('mydata_status', "TEXT NOT NULL DEFAULT 'none'");
   ensureOrderCol('mydata_error', 'TEXT');
   ensureOrderCol('mydata_xml', 'TEXT');
+  ensureOrderCol('channel', "TEXT NOT NULL DEFAULT 'dine_in'");
+  ensureOrderCol('commission_rate', 'REAL NOT NULL DEFAULT 0');
+  ensureOrderCol('commission_amount', 'REAL NOT NULL DEFAULT 0');
+  ensureOrderCol('discount_amount', 'REAL NOT NULL DEFAULT 0');
+  ensureOrderCol('combo_applied', 'TEXT');
+  ensureOrderCol('loyalty_member_id', 'TEXT');
+  ensureOrderCol('customer_doy', 'TEXT');
+  ensureOrderCol('customer_address', 'TEXT');
+  ensureOrderCol('customer_kad', 'TEXT');
+
+  const payCols = db.prepare('PRAGMA table_info(payments)').all() as { name: string }[];
+  if (!payCols.some((c) => c.name === 'paid_item_ids_json')) {
+    db.exec("ALTER TABLE payments ADD COLUMN paid_item_ids_json TEXT NOT NULL DEFAULT '[]';");
+  }
+  if (!payCols.some((c) => c.name === 'split_label')) {
+    db.exec('ALTER TABLE payments ADD COLUMN split_label TEXT;');
+  }
+
+  const tktCols = db.prepare('PRAGMA table_info(station_tickets)').all() as { name: string }[];
+  if (!tktCols.some((c) => c.name === 'course_hold')) {
+    db.exec('ALTER TABLE station_tickets ADD COLUMN course_hold INTEGER NOT NULL DEFAULT 0;');
+  }
+  if (!tktCols.some((c) => c.name === 'course_label')) {
+    db.exec("ALTER TABLE station_tickets ADD COLUMN course_label TEXT NOT NULL DEFAULT '';");
+  }
+
+  const tblCols = db.prepare('PRAGMA table_info(floor_tables)').all() as { name: string }[];
+  if (!tblCols.some((c) => c.name === 'qr_token')) {
+    db.exec('ALTER TABLE floor_tables ADD COLUMN qr_token TEXT;');
+  }
+  // Ensure every existing table has a stable QR token
+  const missingTokens = db.prepare("SELECT id, code FROM floor_tables WHERE qr_token IS NULL OR qr_token = ''").all() as {
+    id: string;
+    code: string;
+  }[];
+  if (missingTokens.length > 0) {
+    const upd = db.prepare('UPDATE floor_tables SET qr_token = ? WHERE id = ?');
+    for (const row of missingTokens) {
+      upd.run(`tbl-${String(row.code).toLowerCase().replace(/[^a-z0-9]/g, '')}-${String(row.id).slice(-4)}`, row.id);
+    }
+  }
 }

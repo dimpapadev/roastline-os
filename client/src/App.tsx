@@ -1,5 +1,5 @@
-import React from 'react';
-import { Coffee, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Coffee, Loader2, WifiOff } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { LoginScreen } from './pages/LoginScreen';
 import { TopBar } from './components/TopBar';
@@ -8,6 +8,29 @@ import { SnowOverlay } from './components/SnowOverlay';
 import { ServerWorkspace } from './pages/server/ServerWorkspace';
 import { KdsBoard } from './pages/kds/KdsBoard';
 import { ManagerWorkspace } from './pages/manager/ManagerWorkspace';
+import { GuestTablePage } from './pages/public/GuestTablePage';
+import { PickupDisplayPage } from './pages/public/PickupDisplayPage';
+
+function OfflineBanner() {
+  const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  if (online) return null;
+  return (
+    <div className="bg-rose-600 text-white px-4 py-2 text-xs font-bold flex items-center justify-center gap-2 sticky top-0 z-50">
+      <WifiOff className="w-4 h-4" />
+      <span>Offline Mode — Τοπική προστασία ενεργή. Οι ενέργειες θα συγχρονιστούν μόλις επανέλθει το Wi-Fi.</span>
+    </div>
+  );
+}
 
 function AppShell() {
   const { loading, currentStaff, activeWorkspace, snowEnabled } = useStore();
@@ -32,6 +55,7 @@ function AppShell() {
   if (!currentStaff) {
     return (
       <>
+        <OfflineBanner />
         <LoginScreen />
         <SnowOverlay enabled={snowEnabled} darkSurface />
       </>
@@ -40,6 +64,7 @@ function AppShell() {
 
   return (
     <div className="min-h-dvh flex flex-col">
+      <OfflineBanner />
       <TopBar />
       <main className="flex-1 flex flex-col">
         <div key={activeWorkspace} className="flex-1 animate-view-in">
@@ -55,6 +80,15 @@ function AppShell() {
 }
 
 export default function App() {
+  const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+  if (path.startsWith('/t/')) {
+    const token = decodeURIComponent(path.slice(3).split('/')[0] || '');
+    return <GuestTablePage tableToken={token} />;
+  }
+  if (path === '/display/pickup') {
+    return <PickupDisplayPage />;
+  }
+
   return (
     <StoreProvider>
       <AppShell />

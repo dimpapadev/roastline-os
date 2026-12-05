@@ -72,6 +72,7 @@ export function listTables(): FloorTable[] {
     shape: (r.shape as 'round' | 'rect') ?? 'rect',
     status: r.status as FloorTable['status'],
     activeOrderId: r.active_order_id ? String(r.active_order_id) : null,
+    qrToken: r.qr_token ? String(r.qr_token) : `tbl-${String(r.code).toLowerCase()}`,
   }));
 }
 
@@ -154,6 +155,8 @@ function hydrateOrders(orderRows: Record<string, unknown>[]): Order[] {
       startedAt: t.started_at ? String(t.started_at) : null,
       readyAt: t.ready_at ? String(t.ready_at) : null,
       pickedUpAt: t.picked_up_at ? String(t.picked_up_at) : null,
+      courseHold: Boolean(t.course_hold),
+      courseLabel: String(t.course_label ?? ''),
     };
     const list = ticketsByOrder.get(ticket.orderId) ?? [];
     list.push(ticket);
@@ -175,6 +178,8 @@ function hydrateOrders(orderRows: Record<string, unknown>[]): Order[] {
       authCode: p.auth_code ? String(p.auth_code) : null,
       cardLast4: p.card_last4 ? String(p.card_last4) : null,
       irisReference: p.iris_reference ? String(p.iris_reference) : null,
+      paidItemIds: JSON.parse(String(p.paid_item_ids_json || '[]')) as string[],
+      splitLabel: p.split_label ? String(p.split_label) : null,
       staffId: p.staff_id ? String(p.staff_id) : null,
       staffName: String(p.staff_name ?? ''),
       createdAt: String(p.created_at),
@@ -226,6 +231,15 @@ function hydrateOrders(orderRows: Record<string, unknown>[]): Order[] {
       createdAt: String(o.created_at),
       updatedAt: String(o.updated_at),
       paidAt: o.paid_at ? String(o.paid_at) : null,
+      channel: (o.channel as Order['channel']) ?? (o.order_type === 'takeaway' ? 'takeaway' : 'dine_in'),
+      commissionRate: Number(o.commission_rate) || 0,
+      commissionAmount: Number(o.commission_amount) || 0,
+      discountAmount: Number(o.discount_amount) || 0,
+      comboApplied: o.combo_applied ? String(o.combo_applied) : null,
+      loyaltyMemberId: o.loyalty_member_id ? String(o.loyalty_member_id) : null,
+      customerDoy: o.customer_doy ? String(o.customer_doy) : null,
+      customerAddress: o.customer_address ? String(o.customer_address) : null,
+      customerKad: o.customer_kad ? String(o.customer_kad) : null,
     };
   });
 }
@@ -333,6 +347,8 @@ export function listStationTickets(departmentId?: string, includePickedUp = fals
       startedAt: t.started_at ? String(t.started_at) : null,
       readyAt: t.ready_at ? String(t.ready_at) : null,
       pickedUpAt: t.picked_up_at ? String(t.picked_up_at) : null,
+      courseHold: Boolean(t.course_hold),
+      courseLabel: String(t.course_label ?? ''),
     };
   });
 }
@@ -352,6 +368,12 @@ export function createOrAppendOrder(input: {
   serverName: string;
   customerName?: string;
   notes?: string;
+  channel?: Order['channel'];
+  commissionRate?: number;
+  discountAmount?: number;
+  comboApplied?: string | null;
+  loyaltyMemberId?: string | null;
+  holdKitchenCourse?: boolean;
   items: CreateOrderItemInput[];
 }): Order {
   if (!input.items || input.items.length === 0) {
@@ -508,14 +530,20 @@ export function createOrAppendOrder(input: {
           : `Πακέτο #${orderNumber}`;
       }
 
+      const channel = input.channel ?? (input.orderType === 'takeaway' ? 'takeaway' : 'dine_in');
+      const commissionRate = Math.max(0, Number(input.commissionRate) || 0);
+      const discountAmount = Math.max(0, roundCurrency(Number(input.discountAmount) || 0));
+
       db.prepare(`
         INSERT INTO orders (
           id, order_number, order_type, table_id, table_label, server_id, server_name, customer_name,
           status, payment_status, document_type, mydata_mark,
           subtotal, net_total, vat_13_net, vat_13_amount, vat_24_net, vat_24_amount, vat_total,
-          tip_total, grand_total, total_cost, paid_amount, notes, created_at, updated_at, paid_at
+          tip_total, grand_total, total_cost, paid_amount, notes, created_at, updated_at, paid_at,
+          channel, commission_rate, discount_amount, combo_applied, loyalty_member_id
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', 'unpaid', 'receipt', NULL,
-          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ?, ?, ?, NULL)
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ?, ?, ?, NULL,
+          ?, ?, ?, ?, ?)
       `).run(
         orderId,
         orderNumber,
@@ -527,7 +555,12 @@ export function createOrAppendOrder(input: {
         input.customerName?.trim() ?? '',
         (input.notes ?? '').trim(),
         now,
-        now
+        now,
+        channel,
+        commissionRate,
+        discountAmount,
+        input.comboApplied ?? null,
+        input.loyaltyMemberId ?? null
       );
     }
 
@@ -541,11 +574,12 @@ export function createOrAppendOrder(input: {
 
     for (const [deptId, deptItems] of byDept.entries()) {
       const ticketId = `tkt-${crypto.randomUUID().slice(0, 10)}`;
+      const isKitchenHold = Boolean(input.holdKitchenCourse && deptId !== 'dept-barista');
       db.prepare(`
         INSERT INTO station_tickets (
           id, order_id, order_number, department_id, table_id, table_label, order_type,
-          server_id, server_name, status, created_at, started_at, ready_at, picked_up_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, NULL, NULL, NULL)
+          server_id, server_name, status, created_at, started_at, ready_at, picked_up_at, course_hold, course_label
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, NULL, NULL, NULL, ?, ?)
       `).run(
         ticketId,
         orderId,
@@ -556,7 +590,9 @@ export function createOrAppendOrder(input: {
         input.orderType,
         input.serverId ?? null,
         input.serverName,
-        now
+        now,
+        isKitchenHold ? 1 : 0,
+        isKitchenHold ? 'Course 2 (Hold)' : ''
       );
 
       for (const it of deptItems) {
@@ -616,7 +652,7 @@ export function createOrAppendOrder(input: {
   });
 }
 
-function recalculateOrderTotalsInTx(orderId: string): void {
+export function recalculateOrderTotalsInTx(orderId: string): void {
   const db = getDb();
   const items = toPlainArray<Record<string, unknown>>(
     db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(orderId)
@@ -659,8 +695,14 @@ function recalculateOrderTotalsInTx(orderId: string): void {
     tipTotal = roundCurrency(tipTotal + (Number(p.tip_amount) || 0));
   }
 
+  const ordMeta = db.prepare('SELECT discount_amount, commission_rate FROM orders WHERE id = ?').get(orderId) as
+    | { discount_amount?: number; commission_rate?: number }
+    | undefined;
+  const discountAmount = Math.min(subtotal, Math.max(0, roundCurrency(Number(ordMeta?.discount_amount) || 0)));
+  const commissionRate = Math.max(0, Number(ordMeta?.commission_rate) || 0);
   const vatTotal = roundCurrency(vat13Amount + vat24Amount);
-  const grandTotal = subtotal;
+  const grandTotal = roundCurrency(Math.max(0, subtotal - discountAmount));
+  const commissionAmount = roundCurrency((grandTotal * commissionRate) / 100);
   const paymentStatus: PaymentStatus =
     paidAmount >= grandTotal - 0.009 && grandTotal > 0
       ? 'paid'
@@ -672,7 +714,7 @@ function recalculateOrderTotalsInTx(orderId: string): void {
     UPDATE orders SET
       subtotal = ?, net_total = ?, vat_13_net = ?, vat_13_amount = ?,
       vat_24_net = ?, vat_24_amount = ?, vat_total = ?, tip_total = ?,
-      grand_total = ?, total_cost = ?, paid_amount = ?, payment_status = ?, updated_at = ?
+      grand_total = ?, commission_amount = ?, total_cost = ?, paid_amount = ?, payment_status = ?, updated_at = ?
     WHERE id = ?
   `).run(
     subtotal,
@@ -684,6 +726,7 @@ function recalculateOrderTotalsInTx(orderId: string): void {
     vatTotal,
     tipTotal,
     grandTotal,
+    commissionAmount,
     totalCost,
     paidAmount,
     paymentStatus,
@@ -692,7 +735,7 @@ function recalculateOrderTotalsInTx(orderId: string): void {
   );
 }
 
-function syncOrderAndTableStatusInTx(orderId: string): void {
+export function syncOrderAndTableStatusInTx(orderId: string): void {
   const db = getDb();
   const orderRow = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId) as Record<string, unknown> | undefined;
   if (!orderRow || orderRow.status === 'voided') return;
@@ -839,6 +882,12 @@ export function recordOrderPayment(input: {
   documentType?: DocumentType;
   customerVatNumber?: string | null;
   customerCompanyName?: string | null;
+  customerDoy?: string | null;
+  customerAddress?: string | null;
+  customerKad?: string | null;
+  paidItemIds?: string[];
+  splitLabel?: string | null;
+  loyaltyMemberId?: string | null;
   providerName?: string | null;
   cardLast4?: string | null;
   irisReference?: string | null;
@@ -887,8 +936,9 @@ export function recordOrderPayment(input: {
     db.prepare(`
       INSERT INTO payments (
         id, order_id, method, amount, tip_amount, tendered_amount, change_amount,
-        provider_name, terminal_id, auth_code, card_last4, iris_reference, staff_id, staff_name, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        provider_name, terminal_id, auth_code, card_last4, iris_reference,
+        paid_item_ids_json, split_label, staff_id, staff_name, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       crypto.randomUUID(),
       order.id,
@@ -902,21 +952,37 @@ export function recordOrderPayment(input: {
       authCode,
       cardLast4,
       irisRef,
+      JSON.stringify(input.paidItemIds ?? []),
+      input.splitLabel?.trim() || null,
       input.staffId ?? null,
       input.staffName,
       now
     );
 
-    // Update document type (Απόδειξη Λιανικής vs Τιμολόγιο)
+    // Update document type (Απόδειξη Λιανικής vs Τιμολόγιο) & B2B fields
     if (input.documentType) {
       db.prepare(`
-        UPDATE orders SET document_type = ?, customer_vat_number = ?, customer_company_name = ? WHERE id = ?
+        UPDATE orders SET
+          document_type = ?,
+          customer_vat_number = ?,
+          customer_company_name = ?,
+          customer_doy = COALESCE(?, customer_doy),
+          customer_address = COALESCE(?, customer_address),
+          customer_kad = COALESCE(?, customer_kad)
+        WHERE id = ?
       `).run(
         input.documentType,
         input.customerVatNumber?.trim() || null,
         input.customerCompanyName?.trim() || null,
+        input.customerDoy?.trim() || null,
+        input.customerAddress?.trim() || null,
+        input.customerKad?.trim() || null,
         order.id
       );
+    }
+
+    if (input.loyaltyMemberId) {
+      db.prepare('UPDATE orders SET loyalty_member_id = ? WHERE id = ?').run(input.loyaltyMemberId, order.id);
     }
 
     recalculateOrderTotalsInTx(order.id);

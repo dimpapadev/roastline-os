@@ -1,28 +1,43 @@
 import type {
+  B2BCustomer,
+  ComboRule,
   DailyAnalytics,
   DailyClosingReport,
+  DeliveryChannelConfig,
+  DeliveryPlatform,
+  DemandForecastReport,
   Department,
   DepartmentMessage,
   DocumentType,
   FloorTable,
+  GuestServiceRequest,
   Ingredient,
   IntegrationsPublicState,
   InventoryIntelligenceReport,
   InventoryMovement,
+  LossPreventionAudit,
+  LoyaltyMember,
   MenuCategory,
+  MenuEngineeringReport,
   MenuItem,
   ModifierGroup,
   Order,
   OrderType,
   PaymentMethod,
   PaymentSessionInfo,
+  PickupBoardState,
+  PurchaseOrder,
   SelectedModifierInput,
   ServerCallEvent,
+  ShiftScheduleEntry,
   StaffMember,
   StaffShift,
   StationTicket,
+  StocktakeSession,
   StoreSettings,
+  TableReservation,
   TicketStatus,
+  TipPoolDistribution,
   Vendor,
 } from '@roastline/shared';
 
@@ -150,6 +165,10 @@ export const api = {
     serverName: string;
     customerName?: string;
     notes?: string;
+    discountAmount?: number;
+    comboApplied?: string | null;
+    loyaltyMemberId?: string | null;
+    holdKitchenCourse?: boolean;
     items: { menuItemId: string; quantity: number; selections: SelectedModifierInput[]; notes?: string }[];
   }) => request<Order>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
   recordPayment: (
@@ -162,6 +181,12 @@ export const api = {
       documentType?: DocumentType;
       customerVatNumber?: string | null;
       customerCompanyName?: string | null;
+      customerDoy?: string | null;
+      customerAddress?: string | null;
+      customerKad?: string | null;
+      paidItemIds?: string[];
+      splitLabel?: string | null;
+      loyaltyMemberId?: string | null;
       providerName?: string | null;
       cardLast4?: string | null;
       irisReference?: string | null;
@@ -323,4 +348,139 @@ export const api = {
 
   retryMyDataTransmit: (orderId: string) =>
     request<Order>(`/api/orders/${orderId}/mydata/transmit`, { method: 'POST' }),
+
+  // Table Merge, Visual Layout & Course Hold/Fire
+  mergeTables: (sourceTableId: string, targetTableId: string) =>
+    request<{ targetOrder: Order; tables: FloorTable[] }>('/api/tables/merge', {
+      method: 'POST',
+      body: JSON.stringify({ sourceTableId, targetTableId }),
+    }),
+  saveFloorLayout: (
+    tables: { id: string; posX: number; posY: number; width?: number; height?: number; shape?: 'round' | 'rect'; zone?: string }[]
+  ) => request<FloorTable[]>('/api/tables/layout', { method: 'PUT', body: JSON.stringify({ tables }) }),
+  setTicketCourseHold: (ticketId: string, hold: boolean) =>
+    request<StationTicket>(`/api/tickets/${ticketId}/course-hold`, { method: 'PATCH', body: JSON.stringify({ hold }) }),
+
+  // Reservations & Waitlist
+  listReservations: () => request<TableReservation[]>('/api/reservations'),
+  createReservation: (payload: Partial<TableReservation>) =>
+    request<TableReservation>('/api/reservations', { method: 'POST', body: JSON.stringify(payload) }),
+  updateReservation: (id: string, payload: { status: TableReservation['status']; tableId?: string | null }) =>
+    request<TableReservation>(`/api/reservations/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteReservation: (id: string) => request<void>(`/api/reservations/${id}`, { method: 'DELETE' }),
+
+  // Guest QR Table Experience & Live Pickup Display
+  getPublicTable: (token: string) =>
+    request<{
+      store: { storeName: string; storeSubtitle: string; phone: string; irisMerchantId: string };
+      table: FloorTable;
+      categories: MenuCategory[];
+      modifierGroups: ModifierGroup[];
+      menuItems: (MenuItem & { inStock: boolean })[];
+      activeOrder: Order | null;
+      activeCombos: ComboRule[];
+    }>(`/api/public/table/${encodeURIComponent(token)}`),
+  submitGuestQrOrder: (
+    token: string,
+    payload: { guestName?: string; notes?: string; items: { menuItemId: string; quantity: number; selections: SelectedModifierInput[]; notes?: string }[] }
+  ) => request<Order>(`/api/public/table/${encodeURIComponent(token)}/orders`, { method: 'POST', body: JSON.stringify(payload) }),
+  sendGuestServiceRequest: (token: string, payload: { type: GuestServiceRequest['type']; note?: string }) =>
+    request<GuestServiceRequest>(`/api/public/table/${encodeURIComponent(token)}/request`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  payGuestQrTable: (
+    token: string,
+    payload: { method: PaymentMethod; amount: number; tipAmount?: number; paidItemIds?: string[]; splitLabel?: string }
+  ) => request<Order>(`/api/public/table/${encodeURIComponent(token)}/pay`, { method: 'POST', body: JSON.stringify(payload) }),
+  listGuestRequests: () => request<GuestServiceRequest[]>('/api/guest-requests'),
+  ackGuestRequest: (id: string) => request<GuestServiceRequest>(`/api/guest-requests/${id}/ack`, { method: 'POST' }),
+  getPickupBoard: () => request<PickupBoardState>('/api/public/pickup-board'),
+
+  // Greek B2B ΑΦΜ Lookup & Directory
+  lookupAfm: (afm: string) =>
+    request<{
+      afm: string;
+      validChecksum: boolean;
+      source: 'directory' | 'gsis_demo' | 'generated';
+      companyName: string;
+      doy: string;
+      address: string;
+      professionKad: string;
+      email: string;
+    }>(`/api/b2b/lookup/${encodeURIComponent(afm)}`),
+  listB2BCustomers: () => request<B2BCustomer[]>('/api/b2b/customers'),
+  saveB2BCustomer: (payload: Partial<B2BCustomer> & { afm: string; companyName: string }) =>
+    request<B2BCustomer>('/api/b2b/customers', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteB2BCustomer: (id: string) => request<void>(`/api/b2b/customers/${id}`, { method: 'DELETE' }),
+
+  // Delivery Aggregator Hub (efood / Wolt / Box / Direct)
+  getDeliveryHub: () =>
+    request<{
+      channels: DeliveryChannelConfig[];
+      auto86: {
+        outOfStockIngredients: { id: string; nameEl: string; nameEn: string }[];
+        autoDisabledMenuItems: { id: string; nameEl: string; nameEn: string; missingEl: string[] }[];
+      };
+    }>('/api/delivery/channels'),
+  updateDeliveryChannel: (platform: DeliveryPlatform, payload: Partial<DeliveryChannelConfig>) =>
+    request<DeliveryChannelConfig>(`/api/delivery/channels/${platform}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  simulateDeliveryOrder: (platform: DeliveryPlatform, payload?: { customerName?: string; notes?: string }) =>
+    request<Order>(`/api/webhooks/delivery/${platform}`, { method: 'POST', body: JSON.stringify(payload ?? {}) }),
+
+  // Loyalty & Combos
+  listLoyalty: (q?: string) => request<LoyaltyMember[]>(`/api/loyalty${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  upsertLoyalty: (payload: { phone: string; name: string; email?: string }) =>
+    request<LoyaltyMember>('/api/loyalty', { method: 'POST', body: JSON.stringify(payload) }),
+  redeemLoyalty: (id: string) => request<LoyaltyMember>(`/api/loyalty/${id}/redeem`, { method: 'POST' }),
+  listCombos: () => request<ComboRule[]>('/api/combos'),
+  saveCombo: (payload: Partial<ComboRule>) =>
+    request<ComboRule>('/api/combos', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteCombo: (id: string) => request<void>(`/api/combos/${id}`, { method: 'DELETE' }),
+
+  // Purchase Orders, Invoice OCR & Stocktake
+  listPurchaseOrders: () => request<PurchaseOrder[]>('/api/purchase-orders'),
+  autoDraftPurchaseOrders: () => request<PurchaseOrder[]>('/api/purchase-orders/auto-draft', { method: 'POST' }),
+  sendPurchaseOrder: (id: string) => request<PurchaseOrder>(`/api/purchase-orders/${id}/send`, { method: 'POST' }),
+  receivePurchaseOrder: (
+    id: string,
+    payload: { invoiceNumber?: string; staffId?: string | null; staffName: string; lines?: { itemId: string; receivedQty: number; unitCost?: number }[] }
+  ) => request<PurchaseOrder>(`/api/purchase-orders/${id}/receive`, { method: 'POST', body: JSON.stringify(payload) }),
+  parseInvoiceOcr: (text: string) =>
+    request<{
+      matchedLines: { ingredientId: string; nameEl: string; unit: string; qty: number; totalEur: number; unitCost: number }[];
+      unmatchedLines: string[];
+    }>('/api/purchase-orders/ocr-parse', { method: 'POST', body: JSON.stringify({ text }) }),
+  listStocktakes: () => request<StocktakeSession[]>('/api/stocktakes'),
+  createStocktake: (payload: {
+    title?: string;
+    staffId?: string | null;
+    staffName: string;
+    counts: { ingredientId: string; countedQty: number }[];
+    applyAdjustments: boolean;
+  }) => request<StocktakeSession>('/api/stocktakes', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // Profit Intelligence (Menu Engineering BCG, Demand Forecast, Loss Prevention Audit)
+  getMenuEngineering: (target = 28) => request<MenuEngineeringReport>(`/api/intelligence/menu-engineering?target=${target}`),
+  getDemandForecast: (weather: 'sunny_hot' | 'mild' | 'rainy_cold') =>
+    request<DemandForecastReport>(`/api/intelligence/forecast?weather=${weather}`),
+  getLossPrevention: () => request<LossPreventionAudit>('/api/intelligence/loss-prevention'),
+
+  // ERGANI II Weekly Rota & Tip Pool
+  listRota: (from?: string) => request<ShiftScheduleEntry[]>(`/api/rota${from ? `?from=${from}` : ''}`),
+  createRota: (payload: { staffId: string; workDate: string; startTime: string; endTime: string; notes?: string; declareErgani?: boolean }) =>
+    request<ShiftScheduleEntry>('/api/rota', { method: 'POST', body: JSON.stringify(payload) }),
+  declareErgani: (id: string) => request<ShiftScheduleEntry>(`/api/rota/${id}/ergani-declare`, { method: 'POST' }),
+  deleteRota: (id: string) => request<void>(`/api/rota/${id}`, { method: 'DELETE' }),
+  previewTips: (method: 'hours' | 'equal' | 'role_weighted', total?: number) =>
+    request<{ totalTips: number; method: 'hours' | 'equal' | 'role_weighted'; entries: TipPoolDistribution['entries'] }>(
+      `/api/tips/preview?method=${method}${total !== undefined ? `&total=${total}` : ''}`
+    ),
+  listTipHistory: () => request<TipPoolDistribution[]>('/api/tips/history'),
+  distributeTips: (payload: { method: 'hours' | 'equal' | 'role_weighted'; totalTips?: number; createdBy: string }) =>
+    request<TipPoolDistribution>('/api/tips/distribute', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // ESC/POS 80mm Thermal Print Payload
+  getEscPosReceipt: (orderId: string) =>
+    request<{ orderNumber: number; widthChars: number; escPosText: string; escPosBase64: string }>(`/api/orders/${orderId}/escpos`),
 };

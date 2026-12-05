@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
 import {
   BarChart3,
+  Bike,
   BookOpen,
+  Calendar,
+  ClipboardCheck,
   Clock,
   Flame,
+  Gift,
   Moon,
   Package,
   Plug,
   Receipt,
   Settings,
   Snowflake,
+  Sparkles,
   Truck,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
@@ -24,15 +29,25 @@ import { ShiftsManagementView } from './ShiftsManagementView';
 import { IntelligenceReportView } from './IntelligenceReportView';
 import { CloseDayView } from './CloseDayView';
 import { IntegrationsSetupView } from './IntegrationsSetupView';
+import { DeliveryHubView } from './DeliveryHubView';
+import { SupplyChainView } from './SupplyChainView';
+import { ProfitIntelView } from './ProfitIntelView';
+import { GrowthCrmView } from './GrowthCrmView';
+import { RotaTipsFloorView } from './RotaTipsFloorView';
 
 type ManagerTab =
   | 'analytics'
   | 'intelligence'
+  | 'profit_intel'
+  | 'delivery_hub'
   | 'close_day'
   | 'inventory'
+  | 'supply_chain'
   | 'vendors'
   | 'menu'
+  | 'growth_crm'
   | 'shifts'
+  | 'rota_floor'
   | 'orders'
   | 'integrations'
   | 'admin';
@@ -66,6 +81,16 @@ export function ManagerWorkspace() {
           badge: restockCount > 0 ? restockCount : undefined,
           badgeColor: 'bg-[#f9efe5] text-[#8f4f1c]',
         },
+        {
+          id: 'profit_intel',
+          label: lang === 'el' ? 'BCG, Πρόβλεψη & Audit' : 'BCG, Forecast & Audit',
+          icon: Sparkles,
+        },
+        {
+          id: 'delivery_hub',
+          label: lang === 'el' ? 'Delivery Hub (efood/Wolt)' : 'Delivery Hub',
+          icon: Bike,
+        },
         { id: 'close_day', label: lang === 'el' ? 'Κλείσιμο Ημέρας' : 'Close Store', icon: Moon },
       ],
     },
@@ -80,6 +105,11 @@ export function ManagerWorkspace() {
           badgeColor: 'bg-rose-500 text-white',
         },
         {
+          id: 'supply_chain',
+          label: lang === 'el' ? 'POs, OCR & Απογραφή' : 'POs, OCR & Stocktake',
+          icon: ClipboardCheck,
+        },
+        {
           id: 'vendors',
           label: lang === 'el' ? 'Προμηθευτές' : 'Vendors',
           icon: Truck,
@@ -87,6 +117,11 @@ export function ManagerWorkspace() {
           badgeColor: 'bg-zinc-200/80 text-zinc-700',
         },
         { id: 'menu', label: t(lang, 'mgrMenuBuilder'), icon: BookOpen },
+        {
+          id: 'growth_crm',
+          label: lang === 'el' ? 'Loyalty, Combos & B2B' : 'Loyalty, Combos & B2B',
+          icon: Gift,
+        },
       ],
     },
     {
@@ -98,6 +133,11 @@ export function ManagerWorkspace() {
           icon: Clock,
           badge: activeShiftsCount > 0 ? activeShiftsCount : undefined,
           badgeColor: 'bg-emerald-600 text-white',
+        },
+        {
+          id: 'rota_floor',
+          label: lang === 'el' ? 'ΕΡΓΑΝΗ, Tips & Κάτοψη QR' : 'ERGANI, Tips & Floor QR',
+          icon: Calendar,
         },
         { id: 'orders', label: t(lang, 'mgrOrders'), icon: Receipt },
         {
@@ -267,11 +307,16 @@ export function ManagerWorkspace() {
         <div key={tab} className="animate-view-in">
           {tab === 'analytics' && <AnalyticsDashboard onNavigateInventory={() => setTab('intelligence')} />}
           {tab === 'intelligence' && <IntelligenceReportView />}
+          {tab === 'profit_intel' && <ProfitIntelView />}
+          {tab === 'delivery_hub' && <DeliveryHubView />}
           {tab === 'close_day' && <CloseDayView />}
           {tab === 'inventory' && <InventoryManager />}
+          {tab === 'supply_chain' && <SupplyChainView />}
           {tab === 'vendors' && <VendorsManagerView />}
           {tab === 'menu' && <MenuRecipeBuilder />}
+          {tab === 'growth_crm' && <GrowthCrmView />}
           {tab === 'shifts' && <ShiftsManagementView />}
+          {tab === 'rota_floor' && <RotaTipsFloorView />}
           {tab === 'orders' && <OrdersHistoryView />}
           {tab === 'integrations' && <IntegrationsSetupView />}
           {tab === 'admin' && <StoreAdminView />}

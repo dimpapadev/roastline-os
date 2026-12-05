@@ -3,8 +3,12 @@ import {
   ArrowRightLeft,
   CheckCircle2,
   CreditCard,
+  Flame,
+  GitMerge,
   Minus,
+  PauseCircle,
   Plus,
+  QrCode,
   Receipt,
   Trash2,
   UtensilsCrossed,
@@ -29,10 +33,16 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
   const order = useMemo(() => orders.find((o) => o.id === initialOrder.id) ?? initialOrder, [orders, initialOrder]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [transferTarget, setTransferTarget] = useState('');
+  const [mergeTarget, setMergeTarget] = useState('');
   const [transferring, setTransferring] = useState(false);
 
   const availableTables = useMemo(
     () => tables.filter((tb) => tb.status === 'available' && tb.id !== table.id),
+    [tables, table.id]
+  );
+
+  const occupiedOtherTables = useMemo(
+    () => tables.filter((tb) => tb.status !== 'available' && tb.activeOrderId && tb.id !== table.id),
     [tables, table.id]
   );
 
@@ -89,6 +99,43 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
     }
   };
 
+  const handleMerge = async () => {
+    if (!mergeTarget || transferring) return;
+    setTransferring(true);
+    try {
+      await api.mergeTables(table.id, mergeTarget);
+      const dest = tables.find((tb) => tb.id === mergeTarget);
+      showToast({
+        type: 'success',
+        title: lang === 'el' ? 'Τα τραπέζια ενοποιήθηκαν!' : 'Tables merged!',
+        description: dest ? loc(lang, dest.nameEl, dest.nameEn) : undefined,
+      });
+      onClose();
+    } catch (err) {
+      showToast({ type: 'error', title: err instanceof Error ? err.message : 'Merge error' });
+    } finally {
+      setTransferring(false);
+    }
+  };
+
+  const handleToggleCourseHold = async (ticketId: string, currentHold: boolean) => {
+    try {
+      await api.setTicketCourseHold(ticketId, !currentHold);
+      showToast({
+        type: 'info',
+        title: !currentHold
+          ? lang === 'el'
+            ? 'Πάσο σε αναμονή (Hold Course)'
+            : 'Course placed on Hold'
+          : lang === 'el'
+          ? 'Εκκίνηση πιάτων (Fire Course!)'
+          : 'Course Fired to Kitchen!',
+      });
+    } catch (err) {
+      showToast({ type: 'error', title: err instanceof Error ? err.message : 'Course update failed' });
+    }
+  };
+
   const handleMarkTicketPickedUp = async (ticketId: string) => {
     try {
       await api.updateTicketStatus(ticketId, 'picked_up');
@@ -118,13 +165,25 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
                   : 'Add items, update quantities, transfer table, or settle bill'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-tactile p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 cursor-pointer shrink-0"
-            >
-              <X className="w-4.5 h-4.5" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={`/t/${table.qrToken || table.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold"
+                title={lang === 'el' ? 'Άνοιγμα Guest QR Μενού / Πληρωμής' : 'Open Guest QR Menu / Pay'}
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">QR</span>
+              </a>
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-tactile p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 cursor-pointer shrink-0"
+              >
+                <X className="w-4.5 h-4.5" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -161,6 +220,20 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
                       : 'ready'
                   )}
                 </span>
+                {tk.status === 'queued' && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCourseHold(tk.id, Boolean(tk.courseHold))}
+                    className={`ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold cursor-pointer ${
+                      tk.courseHold
+                        ? 'bg-orange-600 hover:bg-orange-700 text-white'
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                    }`}
+                  >
+                    {tk.courseHold ? <Flame className="w-3 h-3" /> : <PauseCircle className="w-3 h-3" />}
+                    <span>{tk.courseHold ? (lang === 'el' ? 'Fire!' : 'Fire!') : 'Hold'}</span>
+                  </button>
+                )}
                 {tk.status === 'ready' && (
                   <button
                     type="button"
@@ -289,6 +362,38 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
                   className="btn-tactile px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-zinc-300 text-white text-xs font-semibold cursor-pointer shrink-0"
                 >
                   {lang === 'el' ? 'Μεταφορά' : 'Move'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Merge with Occupied Table Box */}
+          {occupiedOtherTables.length > 0 && (
+            <div className="bg-white rounded-2xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-stone-700">
+                <GitMerge className="w-4 h-4 text-violet-600" />
+                <span>{lang === 'el' ? 'Ενοποίηση λογαριασμού με άλλο τραπέζι:' : 'Merge bill into occupied table:'}</span>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <select
+                  value={mergeTarget}
+                  onChange={(e) => setMergeTarget(e.target.value)}
+                  className="flex-1 sm:flex-none px-3 py-2 rounded-xl border border-zinc-300 text-xs font-semibold bg-zinc-50"
+                >
+                  <option value="">{lang === 'el' ? 'Επιλέξτε κατειλημμένο τραπέζι...' : 'Select occupied table...'}</option>
+                  {occupiedOtherTables.map((tb) => (
+                    <option key={tb.id} value={tb.id}>
+                      {tb.code} • {loc(lang, tb.nameEl, tb.nameEn)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!mergeTarget || transferring}
+                  onClick={handleMerge}
+                  className="btn-tactile px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:bg-zinc-300 text-white text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  {lang === 'el' ? 'Ενοποίηση' : 'Merge'}
                 </button>
               </div>
             </div>

@@ -27,6 +27,10 @@ export type TableStatus = 'available' | 'occupied' | 'ready_pickup' | 'check_req
 
 export type OrderType = 'dine_in' | 'takeaway';
 
+export type OrderChannel = 'dine_in' | 'takeaway' | 'qr_table' | 'efood' | 'wolt' | 'box' | 'direct_web';
+
+export type DeliveryPlatform = 'efood' | 'wolt' | 'box' | 'direct_web';
+
 export type VatCategory = 'coffee_beverage' | 'food_bakery';
 
 export type ModifierSelectionType = 'single' | 'multiple' | 'stepper';
@@ -359,6 +363,7 @@ export interface FloorTable {
   shape: 'round' | 'rect';
   status: TableStatus;
   activeOrderId: string | null;
+  qrToken?: string;
 }
 
 export interface Vendor {
@@ -552,6 +557,8 @@ export interface StationTicket {
   startedAt: string | null;
   readyAt: string | null;
   pickedUpAt: string | null;
+  courseHold?: boolean;
+  courseLabel?: string;
 }
 
 export interface PaymentRecord {
@@ -567,6 +574,8 @@ export interface PaymentRecord {
   authCode: string | null;
   cardLast4: string | null;
   irisReference: string | null;
+  paidItemIds?: string[];
+  splitLabel?: string | null;
   staffId: string | null;
   staffName: string;
   createdAt: string;
@@ -611,6 +620,15 @@ export interface Order {
   createdAt: string;
   updatedAt: string;
   paidAt: string | null;
+  channel?: OrderChannel;
+  commissionRate?: number;
+  commissionAmount?: number;
+  discountAmount?: number;
+  comboApplied?: string | null;
+  loyaltyMemberId?: string | null;
+  customerDoy?: string | null;
+  customerAddress?: string | null;
+  customerKad?: string | null;
 }
 
 export interface DailyAnalytics {
@@ -702,4 +720,292 @@ export type WsEvent =
   | { type: 'tables:updated'; tables: FloorTable[] }
   | { type: 'settings:updated'; settings: StoreSettings }
   | { type: 'menu:updated' }
-  | { type: 'analytics:refresh' };
+  | { type: 'analytics:refresh' }
+  | { type: 'guest:request'; request: GuestServiceRequest }
+  | { type: 'reservations:updated' }
+  | { type: 'delivery:updated' };
+
+// === EXPANDED PLATFORM TYPES (Guest QR, B2B, Delivery, Loyalty, Supply Chain, Intelligence, Rota & Tips) ===
+
+export interface B2BCustomer {
+  id: string;
+  afm: string;
+  companyName: string;
+  doy: string;
+  address: string;
+  professionKad: string;
+  email: string;
+  phone: string;
+  createdAt: string;
+}
+
+export interface LoyaltyMember {
+  id: string;
+  phone: string;
+  name: string;
+  email: string;
+  stamps: number;
+  stampsPerReward: number;
+  points: number;
+  freeCoffeesAvailable: number;
+  totalSpent: number;
+  visitsCount: number;
+  tier: 'bronze' | 'silver' | 'gold' | 'vip';
+  createdAt: string;
+  lastVisitAt: string | null;
+}
+
+export interface ComboRule {
+  id: string;
+  nameEl: string;
+  nameEn: string;
+  descriptionEl: string;
+  descriptionEn: string;
+  active: boolean;
+  startHour: number;
+  endHour: number;
+  daysOfWeek: number[]; // 0=Sun..6=Sat
+  discountType: 'percent' | 'fixed_eur';
+  discountValue: number;
+  minItems: number;
+  categoryIds: string[];
+}
+
+export interface DeliveryChannelConfig {
+  platform: DeliveryPlatform;
+  name: string;
+  enabled: boolean;
+  mode: IntegrationMode;
+  commissionPct: number;
+  autoAccept: boolean;
+  storeExternalId: string;
+  webhookUrl: string;
+  ordersToday: number;
+  grossToday: number;
+  commissionToday: number;
+  netToday: number;
+}
+
+export interface PurchaseOrderItem {
+  id: string;
+  ingredientId: string;
+  ingredientNameEl: string;
+  ingredientNameEn: string;
+  unit: IngredientUnit;
+  orderedQty: number;
+  receivedQty: number;
+  unitCost: number;
+  lineTotal: number;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  poNumber: string;
+  vendorId: string | null;
+  vendorName: string;
+  status: 'draft' | 'sent' | 'received' | 'cancelled';
+  expectedDate: string | null;
+  invoiceNumber: string;
+  notes: string;
+  totalEstimated: number;
+  totalReceived: number;
+  items: PurchaseOrderItem[];
+  createdAt: string;
+  sentAt: string | null;
+  receivedAt: string | null;
+}
+
+export interface StocktakeItem {
+  ingredientId: string;
+  nameEl: string;
+  nameEn: string;
+  unit: IngredientUnit;
+  theoreticalQty: number;
+  countedQty: number;
+  varianceQty: number;
+  costPerUnit: number;
+  varianceCostEur: number;
+}
+
+export interface StocktakeSession {
+  id: string;
+  title: string;
+  status: 'open' | 'completed';
+  staffName: string;
+  totalVarianceCost: number;
+  items: StocktakeItem[];
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface MenuEngineeringItem {
+  menuItemId: string;
+  nameEl: string;
+  nameEn: string;
+  categoryNameEl: string;
+  categoryNameEn: string;
+  departmentColor: string;
+  unitPrice: number;
+  unitCost: number;
+  foodCostPct: number;
+  marginEur: number;
+  quantitySold: number;
+  totalRevenue: number;
+  totalProfit: number;
+  quadrant: 'star' | 'plowhorse' | 'puzzle' | 'dog';
+  foodCostAlert: boolean;
+  suggestionEl: string;
+  suggestionEn: string;
+}
+
+export interface MenuEngineeringReport {
+  generatedAt: string;
+  avgMarginEur: number;
+  avgPopularityQty: number;
+  targetFoodCostPct: number;
+  highFoodCostAlertsCount: number;
+  items: MenuEngineeringItem[];
+}
+
+export interface DemandForecastReport {
+  generatedAt: string;
+  dayOfWeek: string;
+  weather: 'sunny_hot' | 'mild' | 'rainy_cold';
+  tempC: number;
+  expectedOrders: number;
+  expectedRevenue: number;
+  itemForecasts: {
+    menuItemId: string;
+    nameEl: string;
+    nameEn: string;
+    predictedQty: number;
+    deltaPct: number;
+    reasonEl: string;
+    reasonEn: string;
+  }[];
+  ingredientForecasts: {
+    ingredientId: string;
+    nameEl: string;
+    nameEn: string;
+    unit: IngredientUnit;
+    currentStock: number;
+    predictedNeed: number;
+    shortfall: number;
+    status: 'ok' | 'reorder_soon' | 'critical';
+  }[];
+}
+
+export interface LossPreventionFlag {
+  id: string;
+  severity: 'high' | 'medium' | 'info';
+  category: 'voids' | 'shrinkage' | 'wastage' | 'margin' | 'overtime';
+  titleEl: string;
+  titleEn: string;
+  detailEl: string;
+  detailEn: string;
+  staffName?: string;
+  amountEur?: number;
+}
+
+export interface LossPreventionAudit {
+  generatedAt: string;
+  riskScore: number; // 0..100
+  flags: LossPreventionFlag[];
+  voidStatsByStaff: { staffName: string; voidCount: number; voidTotalEur: number }[];
+  shrinkageTotalEur: number;
+  wastageTotalEur: number;
+  ownerDigest: {
+    businessDate: string;
+    revenue: number;
+    netProfitEstimate: number;
+    cogsPct: number;
+    laborPct: number;
+    voidsCount: number;
+    wastageEur: number;
+    shrinkageEur: number;
+    avgTicket: number;
+    deliverySharePct: number;
+    topSellerEl: string;
+    topSellerEn: string;
+  };
+}
+
+export interface TableReservation {
+  id: string;
+  guestName: string;
+  guestPhone: string;
+  partySize: number;
+  tableId: string | null;
+  tableLabel: string;
+  reservedAt: string;
+  durationMinutes: number;
+  status: 'confirmed' | 'seated' | 'waitlist' | 'completed' | 'cancelled' | 'no_show';
+  notes: string;
+  createdAt: string;
+}
+
+export interface GuestServiceRequest {
+  id: string;
+  tableId: string;
+  tableLabel: string;
+  type: 'waiter' | 'water' | 'ice' | 'bill' | 'napkins';
+  note: string;
+  status: 'open' | 'acknowledged';
+  createdAt: string;
+}
+
+export interface ShiftScheduleEntry {
+  id: string;
+  staffId: string;
+  staffName: string;
+  role: StaffRole;
+  departmentId: string | null;
+  workDate: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  plannedHours: number;
+  plannedCostEur: number;
+  erganiStatus: 'pending' | 'declared' | 'checked_in' | 'completed';
+  erganiProtocol: string | null;
+  notes: string;
+}
+
+export interface TipPoolDistribution {
+  id: string;
+  businessDate: string;
+  totalTips: number;
+  method: 'hours' | 'equal' | 'role_weighted';
+  entries: {
+    staffId: string;
+    staffName: string;
+    role: StaffRole;
+    hoursWorked: number;
+    weight: number;
+    sharePct: number;
+    amountEur: number;
+  }[];
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface PickupBoardState {
+  storeName: string;
+  storeSubtitle: string;
+  preparing: {
+    orderId: string;
+    orderNumber: number;
+    tableLabel: string;
+    channel: OrderChannel;
+    itemsCount: number;
+    elapsedMinutes: number;
+  }[];
+  ready: {
+    orderId: string;
+    orderNumber: number;
+    tableLabel: string;
+    channel: OrderChannel;
+    itemsCount: number;
+    readyAt: string;
+  }[];
+  updatedAt: string;
+}
