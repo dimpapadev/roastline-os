@@ -44,19 +44,22 @@ export function QuickWastageModal({ onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
       <form
         onSubmit={handleSubmit}
-        className="bg-[#1b1e26] text-stone-100 border border-stone-700 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl"
+        className="bg-[#15151b] text-zinc-100 border border-white/10 rounded-t-[28px] sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-modal-in"
       >
-        <div className="px-5 py-4 border-b border-stone-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-amber-400 font-extrabold text-sm">
-            <AlertTriangle className="w-4 h-4" />
-            <span>{t(lang, 'reportWastage')}</span>
+        <div className="px-5 pt-3 sm:py-4 pb-4 border-b border-white/[0.08]">
+          <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[#d49b57] font-bold text-sm">
+              <AlertTriangle className="w-4 h-4" />
+              <span>{t(lang, 'reportWastage')}</span>
+            </div>
+            <button type="button" onClick={onClose} className="btn-tactile p-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         <div className="p-5 space-y-4">
@@ -106,18 +109,18 @@ export function QuickWastageModal({ onClose }: Props) {
           </div>
         </div>
 
-        <div className="px-5 py-4 border-t border-stone-800 flex items-center justify-end gap-2">
+        <div className="px-5 py-4 pb-safe-sm sm:pb-4 border-t border-white/[0.08] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold cursor-pointer"
+            className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold cursor-pointer"
           >
             {t(lang, 'cancel')}
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold cursor-pointer"
+            className="btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>{t(lang, 'wastage')}</span>

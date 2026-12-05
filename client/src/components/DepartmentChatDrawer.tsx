@@ -43,7 +43,7 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
 
   const channels = useMemo(() => {
     return [
-      { id: 'ALL', label: lang === 'el' ? 'Όλα τα Τμήματα' : 'All Store', color: '#44403c' },
+      { id: 'ALL', label: lang === 'el' ? 'Όλα τα Τμήματα' : 'All Store', color: '#27272a' },
       { id: 'SERVER', label: lang === 'el' ? 'Σάλα / Σερβιτόροι' : 'Servers / Floor', color: '#2563eb' },
       ...departments.map((d) => ({
         id: d.id,
@@ -55,7 +55,7 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
   }, [departments, lang]);
 
   const channelLabel = (id: string) => channels.find((c) => c.id === id)?.label ?? id;
-  const channelColor = (id: string) => channels.find((c) => c.id === id)?.color ?? '#57534e';
+  const channelColor = (id: string) => channels.find((c) => c.id === id)?.color ?? '#52525b';
 
   const visibleMessages = useMemo(() => {
     if (channelFilter === 'ALL') return messages;
@@ -88,29 +88,33 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-stone-950/50 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs animate-backdrop-in">
       <div className="fixed inset-0" onClick={onClose} />
-      <aside className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl border-l border-stone-200 flex flex-col animate-slide-in-right">
+      <aside className="relative z-10 w-full sm:max-w-md bg-white h-dvh shadow-2xl border-l border-zinc-200/80 flex flex-col animate-slide-in-right">
         {/* Header */}
-        <div className="px-5 py-4 bg-[#161210] text-white flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500 text-stone-950 flex items-center justify-center">
-              <MessageSquare className="w-5 h-5" />
+        <div className="px-4 sm:px-5 py-4 bg-[#0f0f13] text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#e2ae6f] to-[#a86224] text-zinc-950 flex items-center justify-center shrink-0">
+              <MessageSquare className="w-4.5 h-4.5" />
             </div>
-            <div>
-              <h3 className="text-sm font-black">{lang === 'el' ? 'Επικοινωνία Τμημάτων' : 'Department Team Chat'}</h3>
-              <p className="text-[11px] text-stone-400">
-                {lang === 'el' ? 'Άμεσα μηνύματα Σάλα ↔ Μπαρ ↔ Κουζίνα ↔ Διεύθυνση' : 'Live messaging across Floor, Bar, Kitchen & Manager'}
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold truncate">{lang === 'el' ? 'Επικοινωνία Τμημάτων' : 'Department Team Chat'}</h3>
+              <p className="text-[11px] text-zinc-400 truncate">
+                {lang === 'el' ? 'Άμεσα μηνύματα Σάλα ↔ Μπαρ ↔ Κουζίνα' : 'Live across Floor, Bar, Kitchen & Manager'}
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-tactile p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-zinc-300 cursor-pointer shrink-0"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Channel Filter Tabs */}
-        <div className="px-4 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center gap-1.5 overflow-x-auto">
+        <div className="px-4 py-2.5 bg-white border-b border-zinc-200/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {channels.map((ch) => (
             <button
               key={ch.id}
@@ -119,10 +123,10 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
                 setChannelFilter(ch.id);
                 setTargetChannel(ch.id);
               }}
-              className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+              className={`btn-tactile px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                 channelFilter === ch.id
                   ? 'text-white shadow-xs'
-                  : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                  : 'bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/70'
               }`}
               style={channelFilter === ch.id ? { backgroundColor: ch.color } : undefined}
             >
@@ -132,11 +136,11 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
         </div>
 
         {/* Messages Stream */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f6f4f0]">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f7f6f3]">
           {visibleMessages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center text-stone-400 px-6">
-              <MessageSquare className="w-10 h-10 mb-2 opacity-25" />
-              <p className="text-xs font-medium">
+            <div className="h-full flex flex-col items-center justify-center text-center text-zinc-400 px-6">
+              <MessageSquare className="w-9 h-9 mb-2.5 opacity-25" />
+              <p className="text-xs font-medium leading-relaxed">
                 {lang === 'el'
                   ? 'Δεν υπάρχουν μηνύματα ακόμα. Στείλτε ένα γρήγορο μήνυμα στα τμήματα!'
                   : 'No messages yet. Send a quick note to any department!'}
@@ -147,11 +151,11 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
               const isMine = m.senderId === currentStaff?.id;
               return (
                 <div key={m.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-                  <div className="flex items-center gap-1.5 text-[10px] text-stone-500 mb-1 px-1">
-                    <span className="font-bold text-stone-700">{m.senderName}</span>
+                  <div className="flex items-center gap-1.5 text-[10px] text-zinc-500 mb-1 px-1 flex-wrap">
+                    <span className="font-semibold text-zinc-700">{m.senderName}</span>
                     <span>→</span>
                     <span
-                      className="font-bold px-1.5 py-0.5 rounded text-white"
+                      className="font-semibold px-1.5 py-0.5 rounded-md text-white"
                       style={{ backgroundColor: channelColor(m.targetChannel) }}
                     >
                       {channelLabel(m.targetChannel)}
@@ -161,16 +165,16 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
                     </span>
                   </div>
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs font-medium shadow-2xs ${
+                    className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs shadow-2xs ${
                       m.priority === 'urgent'
-                        ? 'bg-red-600 text-white border-2 border-red-400 font-bold'
+                        ? 'bg-[#c93748] text-white border border-rose-400 font-semibold'
                         : isMine
-                        ? 'bg-stone-900 text-white'
-                        : 'bg-white text-stone-900 border border-stone-200'
+                        ? 'bg-[#141418] text-white'
+                        : 'bg-white text-zinc-900 border border-zinc-200/80'
                     }`}
                   >
                     {m.priority === 'urgent' && (
-                      <div className="flex items-center gap-1 text-[10px] font-black uppercase text-amber-200 mb-0.5">
+                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-200 mb-0.5">
                         <AlertTriangle className="w-3 h-3" />
                         <span>{lang === 'el' ? 'ΕΠΕΙΓΟΝ' : 'URGENT'}</span>
                       </div>
@@ -185,14 +189,14 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
         </div>
 
         {/* Quick Phrases + Composer */}
-        <div className="p-3.5 bg-white border-t border-stone-200 space-y-2.5">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="p-3.5 pb-safe-sm bg-white border-t border-zinc-200/80 space-y-2.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {(lang === 'el' ? QUICK_PHRASES_EL : QUICK_PHRASES_EN).map((phrase) => (
               <button
                 key={phrase}
                 type="button"
                 onClick={() => handleSend(phrase)}
-                className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-950 text-[11px] font-semibold whitespace-nowrap cursor-pointer transition"
+                className="btn-tactile px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-[#f9efe5] text-zinc-700 hover:text-[#8f4f1c] text-[11px] font-medium whitespace-nowrap cursor-pointer"
               >
                 {phrase}
               </button>
@@ -200,24 +204,24 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
           </div>
 
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-1.5">
-              <span className="text-stone-400 font-bold">{lang === 'el' ? 'Προς:' : 'To:'}</span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-zinc-400 font-medium">{lang === 'el' ? 'Προς:' : 'To:'}</span>
               <select
                 value={targetChannel}
                 onChange={(e) => setTargetChannel(e.target.value)}
-                className="px-2 py-1 rounded-lg border border-stone-200 bg-stone-50 font-bold text-stone-800"
+                className="px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 font-semibold text-zinc-800 max-w-[180px]"
               >
                 {channels.map((ch) => (
                   <option key={ch.id} value={ch.id}>{ch.label}</option>
                 ))}
               </select>
             </div>
-            <label className="inline-flex items-center gap-1.5 font-bold text-red-600 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-rose-600 cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={urgent}
                 onChange={(e) => setUrgent(e.target.checked)}
-                className="accent-red-600"
+                className="accent-rose-600 w-4 h-4"
               />
               <span>{lang === 'el' ? 'Επείγον' : 'Urgent'}</span>
             </label>
@@ -235,12 +239,12 @@ export function DepartmentChatDrawer({ open, onClose }: Props) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={lang === 'el' ? 'Γράψτε μήνυμα προς το τμήμα...' : 'Type a message to department...'}
-              className="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-stone-50 focus:bg-white focus:border-amber-500 focus:outline-none text-xs"
+              className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 focus:bg-white focus:border-[#b86f2d] focus:outline-none text-xs"
             />
             <button
               type="submit"
               disabled={!text.trim() || sending}
-              className="p-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-stone-200 text-stone-950 transition cursor-pointer"
+              className="btn-tactile p-2.5 rounded-xl bg-[#141418] hover:bg-[#b86f2d] disabled:bg-zinc-200 text-white cursor-pointer shrink-0"
             >
               <Send className="w-4 h-4" />
             </button>

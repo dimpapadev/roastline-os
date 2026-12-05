@@ -257,14 +257,14 @@ export function ShiftsManagementView() {
       </div>
 
       {/* Action Bar: Quick Clock-In + Manual Shift + Export CSV */}
-      <div className="bg-white rounded-2xl border border-stone-200/80 p-4 flex flex-wrap items-center justify-between gap-3 shadow-card">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="bg-white rounded-2xl border border-zinc-200/80 p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-card">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           {offShiftStaff.length > 0 && (
             <>
               <select
                 value={selectedStaffId || offShiftStaff[0]?.id || ''}
                 onChange={(e) => setSelectedStaffId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-stone-300 text-xs font-semibold bg-stone-50"
+                className="w-full sm:w-auto px-3 py-2 rounded-xl border border-zinc-300 text-xs font-semibold bg-zinc-50"
               >
                 {offShiftStaff.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -275,7 +275,7 @@ export function ShiftsManagementView() {
               <button
                 type="button"
                 onClick={handleClockIn}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
+                className="btn-tactile inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>{lang === 'el' ? 'Έναρξη Βάρδιας' : 'Clock In'}</span>
@@ -284,22 +284,22 @@ export function ShiftsManagementView() {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={exportShiftsCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer"
+            className="btn-tactile flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{lang === 'el' ? 'Εξαγωγή Ωρών CSV' : 'Export Timesheet CSV'}</span>
+            <span>{lang === 'el' ? 'Εξαγωγή CSV' : 'Export CSV'}</span>
           </button>
           <button
             type="button"
             onClick={openManualCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold cursor-pointer"
+            className="btn-tactile flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] text-white text-xs font-semibold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>{lang === 'el' ? 'Χειροκίνητη Βάρδια' : 'Add Manual Shift'}</span>
+            <span>{lang === 'el' ? 'Χειροκίνητη Βάρδια' : 'Add Shift'}</span>
           </button>
         </div>
       </div>
@@ -459,19 +459,22 @@ export function ShiftsManagementView() {
 
       {/* Add / Edit Shift Modal */}
       {shiftModal && (
-        <div className="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={saveShiftModal} className="bg-white rounded-3xl border border-stone-200 w-full max-w-md overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
-              <span className="font-extrabold text-sm">
-                {shiftModal.id
-                  ? lang === 'el' ? 'Επεξεργασία Βάρδιας' : 'Edit Shift'
-                  : lang === 'el' ? 'Καταχώρηση Χειροκίνητης Βάρδιας' : 'Log Manual Shift'}
-              </span>
-              <button type="button" onClick={() => setShiftModal(null)} className="p-1 rounded-lg bg-stone-800 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
+          <form onSubmit={saveShiftModal} className="bg-white rounded-t-[28px] sm:rounded-3xl border border-zinc-200/80 w-full max-w-md max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl animate-modal-in">
+            <div className="px-5 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-sm">
+                  {shiftModal.id
+                    ? lang === 'el' ? 'Επεξεργασία Βάρδιας' : 'Edit Shift'
+                    : lang === 'el' ? 'Καταχώρηση Χειροκίνητης Βάρδιας' : 'Log Manual Shift'}
+                </span>
+                <button type="button" onClick={() => setShiftModal(null)} className="btn-tactile p-1.5 rounded-lg bg-white/[0.08] cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            <div className="p-5 space-y-3 text-xs">
+            <div className="flex-1 overflow-y-auto p-5 space-y-3 text-xs">
               {!shiftModal.id && (
                 <div>
                   <label className="block font-bold text-stone-600 mb-1">{lang === 'el' ? 'Εργαζόμενος' : 'Staff Member'}</label>
@@ -541,11 +544,11 @@ export function ShiftsManagementView() {
                 />
               </div>
             </div>
-            <div className="px-5 py-4 border-t border-stone-200 flex justify-end gap-2">
-              <button type="button" onClick={() => setShiftModal(null)} className="px-4 py-2 rounded-xl bg-stone-100 text-xs font-bold cursor-pointer">
+            <div className="px-5 py-4 pb-safe-sm sm:pb-4 border-t border-zinc-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setShiftModal(null)} className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 text-xs font-semibold cursor-pointer">
                 {t(lang, 'cancel')}
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold cursor-pointer">
+              <button type="submit" className="btn-tactile px-5 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] text-white text-xs font-semibold cursor-pointer">
                 {t(lang, 'save')}
               </button>
             </div>

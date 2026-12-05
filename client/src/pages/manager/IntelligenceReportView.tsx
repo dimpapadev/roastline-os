@@ -228,7 +228,49 @@ export function IntelligenceReportView() {
             ))}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Restock Cards (< md) */}
+            <div className="md:hidden divide-y divide-zinc-100">
+              {intelligence.restockList.map((rec) => {
+                const ub = urgencyBadge(rec.urgency);
+                return (
+                  <div key={rec.ingredientId} className="p-3.5 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className={`inline-block text-[9px] font-bold px-2 py-0.5 rounded-full mb-1 ${ub.cls}`}>{ub.label}</span>
+                        <div className="font-bold text-zinc-900">{loc(lang, rec.nameEl, rec.nameEn)}</div>
+                        <div className="text-[10px] text-zinc-500">{rec.sku} • {rec.supplier}</div>
+                      </div>
+                      <div className="text-right font-mono-num shrink-0">
+                        <div className="font-bold text-zinc-950">{formatEur(rec.estimatedCost, lang)}</div>
+                        <div className="text-[11px] font-bold text-emerald-700">+{rec.suggestedFillQty} {rec.unit}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="font-mono-num text-[11px] text-zinc-500">
+                        {lang === 'el' ? 'Τώρα:' : 'Now:'}{' '}
+                        <strong className={rec.urgency === 'critical' ? 'text-rose-600' : 'text-zinc-900'}>
+                          {rec.currentStock}
+                        </strong>{' '}
+                        / {rec.parLevel} {rec.unit}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={fillingId === rec.ingredientId}
+                        onClick={() => handleQuickFill(rec)}
+                        className="btn-tactile inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+                      >
+                        <ArrowUpCircle className="w-3.5 h-3.5" />
+                        <span>{lang === 'el' ? 'Γέμισμα' : 'Fill Now'}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Restock Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-stone-50 border-b border-stone-200 text-[10px] uppercase text-stone-500">
                 <tr>
@@ -287,6 +329,7 @@ export function IntelligenceReportView() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -308,7 +351,43 @@ export function IntelligenceReportView() {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile High-Movers Cards (< md) */}
+        <div className="md:hidden divide-y divide-zinc-100">
+          {intelligence.highMovers.map((p, idx) => {
+            const mb = moverBadge(p.classification);
+            const MbIcon = mb.icon;
+            return (
+              <div key={p.menuItemId} className="p-3.5 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono-num text-[11px] font-bold text-zinc-400">#{idx + 1}</span>
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.departmentColor }} />
+                      <span className="font-bold text-zinc-900 truncate">{loc(lang, p.nameEl, p.nameEn)}</span>
+                    </div>
+                    <span className={`mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${mb.style}`}>
+                      <MbIcon className="w-3 h-3" />
+                      <span>{mb.label}</span>
+                    </span>
+                  </div>
+                  <div className="text-right font-mono-num shrink-0">
+                    <div className="font-bold text-zinc-950">{formatEur(p.revenue, lang)}</div>
+                    <div className="text-[10px] text-zinc-500">{p.quantitySold}x • {p.marginPct.toFixed(0)}%</div>
+                  </div>
+                </div>
+                {p.atStockRisk && (
+                  <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <span>{(lang === 'el' ? p.lowIngredientNamesEl : p.lowIngredientNamesEn).join(', ')}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop High-Movers Table (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-stone-50 border-b border-stone-200 text-[10px] uppercase text-stone-500">
               <tr>

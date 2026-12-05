@@ -51,25 +51,25 @@ export function OrdersHistoryView() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="bg-white rounded-2xl border border-zinc-200/80 p-3.5 sm:p-4 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={lang === 'el' ? 'Αναζήτηση #παραγγελίας, τραπεζιού, ΜΑΡΚ...' : 'Search #order, table, MARK...'}
-            className="pl-9 pr-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs w-64 focus:bg-white focus:border-amber-500 focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-[#b86f2d] focus:outline-none"
           />
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(['ALL', 'open', 'paid', 'voided'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                statusFilter === st ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+              className={`btn-tactile px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                statusFilter === st ? 'bg-[#141418] text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
               }`}
             >
               {st === 'ALL'
@@ -84,7 +84,92 @@ export function OrdersHistoryView() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden space-y-2.5">
+        {filtered.map((ord) => (
+          <div
+            key={ord.id}
+            className={`bg-white rounded-2xl border border-zinc-200/80 p-3.5 shadow-card space-y-2.5 ${
+              ord.status === 'voided' ? 'opacity-60' : ''
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-num font-bold text-sm text-zinc-950">#{ord.orderNumber}</span>
+                  <span className="text-xs font-semibold text-zinc-700 truncate">{ord.tableLabel}</span>
+                </div>
+                <div className="text-[11px] text-zinc-500 mt-0.5">
+                  {ord.serverName} • {new Date(ord.createdAt).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              </div>
+              <div className="text-right font-mono-num shrink-0">
+                <div className="font-bold text-sm text-zinc-950">{formatEur(ord.grandTotal, lang)}</div>
+                <div className="text-[10px] text-zinc-400">ΦΠΑ: {formatEur(ord.vatTotal, lang)}</div>
+              </div>
+            </div>
+            <div className="text-xs text-zinc-600 line-clamp-2">
+              {ord.items.map((i) => `${i.quantity}x ${loc(lang, i.nameEl, i.nameEn)}`).join(', ')}
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+              {ord.status === 'voided' ? (
+                <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-semibold">
+                  {lang === 'el' ? 'Ακυρωμένη' : 'Voided'}
+                </span>
+              ) : (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    ord.paymentStatus === 'paid'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : ord.paymentStatus === 'partial'
+                      ? 'bg-[#f9efe5] text-[#8f4f1c]'
+                      : 'bg-zinc-200/70 text-zinc-700'
+                  }`}
+                >
+                  {ord.payments.length > 0
+                    ? ord.payments.map((p) => paymentMethodLabel(lang, p.method)).join(' + ')
+                    : t(lang, 'unpaid')}
+                </span>
+              )}
+              <div className="flex items-center gap-1.5">
+                {ord.status !== 'voided' && ord.paymentStatus !== 'paid' && (
+                  <button
+                    type="button"
+                    onClick={() => setModalOrder({ order: ord, receiptOnly: false })}
+                    className="btn-tactile inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#141418] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>{t(lang, 'payNow')}</span>
+                  </button>
+                )}
+                {ord.paymentStatus === 'paid' && (
+                  <button
+                    type="button"
+                    onClick={() => setModalOrder({ order: ord, receiptOnly: true })}
+                    className="btn-tactile inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-zinc-100 text-zinc-800 text-xs font-semibold cursor-pointer"
+                  >
+                    <Receipt className="w-3.5 h-3.5" />
+                    <span>{t(lang, 'viewReceipt')}</span>
+                  </button>
+                )}
+                {ord.status !== 'voided' && (
+                  <button
+                    type="button"
+                    onClick={() => setVoidTarget(ord)}
+                    className="btn-tactile p-2 rounded-xl bg-rose-50 text-rose-600 cursor-pointer"
+                    title={t(lang, 'voidOrder')}
+                  >
+                    <Ban className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table (md+) */}
+      <div className="hidden md:block bg-white rounded-2xl border border-zinc-200/80 overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 uppercase text-[10px]">
@@ -195,15 +280,18 @@ export function OrdersHistoryView() {
 
       {/* Void Order Confirmation Modal */}
       {voidTarget && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-stone-200 w-full max-w-md overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 bg-red-700 text-white flex items-center justify-between">
-              <div className="font-extrabold text-sm">
-                {t(lang, 'voidOrder')} #{voidTarget.orderNumber}
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
+          <div className="bg-white rounded-t-[28px] sm:rounded-3xl border border-zinc-200/80 w-full max-w-md overflow-hidden shadow-2xl animate-modal-in">
+            <div className="px-5 pt-3 sm:py-4 pb-4 bg-[#9f1d2f] text-white">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between">
+                <div className="font-bold text-sm">
+                  {t(lang, 'voidOrder')} #{voidTarget.orderNumber}
+                </div>
+                <button onClick={() => setVoidTarget(null)} className="p-1.5 rounded-lg bg-black/20 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button onClick={() => setVoidTarget(null)} className="p-1 rounded-lg bg-red-800 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
             </div>
             <div className="p-5 space-y-4 text-xs">
               <p className="text-stone-600">
@@ -228,11 +316,11 @@ export function OrdersHistoryView() {
                 className="w-full px-3 py-2.5 rounded-xl border border-stone-300"
               />
             </div>
-            <div className="px-5 py-4 border-t border-stone-200 flex justify-end gap-2">
-              <button onClick={() => setVoidTarget(null)} className="px-4 py-2 rounded-xl bg-stone-100 text-xs font-bold cursor-pointer">
+            <div className="px-5 py-4 pb-safe-sm sm:pb-4 border-t border-zinc-200 flex justify-end gap-2">
+              <button onClick={() => setVoidTarget(null)} className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 text-xs font-semibold cursor-pointer">
                 {t(lang, 'cancel')}
               </button>
-              <button onClick={handleConfirmVoid} className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold cursor-pointer">
+              <button onClick={handleConfirmVoid} className="btn-tactile px-5 py-2.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
                 {t(lang, 'voidOrder')}
               </button>
             </div>

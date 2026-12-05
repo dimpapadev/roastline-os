@@ -74,6 +74,8 @@ interface StoreContextValue {
   refreshAll: () => Promise<void>;
   refreshAnalytics: () => Promise<void>;
   refreshTickets: () => Promise<void>;
+  snowEnabled: boolean;
+  toggleSnow: () => Promise<void>;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -199,6 +201,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setTickets(t);
   }, []);
 
+  const snowEnabled = Boolean(settings?.snowEnabled);
+
+  const toggleSnow = useCallback(async () => {
+    const next = !settings?.snowEnabled;
+    setSettings((prev) => (prev ? { ...prev, snowEnabled: next } : prev));
+    try {
+      const updated = await api.updateSettings({ snowEnabled: next });
+      setSettings(updated);
+    } catch {
+      setSettings((prev) => (prev ? { ...prev, snowEnabled: !next } : prev));
+    }
+  }, [settings?.snowEnabled]);
+
   const activeStaffShift = useMemo(() => {
     if (!currentStaff) return null;
     return shifts.find((s) => s.staffId === currentStaff.id && s.status !== 'completed') ?? null;
@@ -315,6 +330,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               setTables(msg.tables);
               break;
 
+            case 'settings:updated':
+              setSettings(msg.settings);
+              break;
+
             case 'menu:updated':
               api
                 .bootstrap()
@@ -386,6 +405,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         refreshAll,
         refreshAnalytics,
         refreshTickets,
+        snowEnabled,
+        toggleSnow,
       }}
     >
       {children}

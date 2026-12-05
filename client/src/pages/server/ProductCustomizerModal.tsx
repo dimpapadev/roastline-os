@@ -135,37 +135,40 @@ export function ProductCustomizerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
-      <div className="bg-white rounded-3xl shadow-2xl border border-stone-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 md:p-6 animate-backdrop-in">
+      <div className="bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-zinc-200/80 w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden animate-modal-in">
         {/* Header */}
-        <div className="px-6 py-4 bg-[#1d1613] text-white flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span
-                className="w-3 h-3 rounded-full shrink-0"
-                style={{ backgroundColor: menuItem.accentColor }}
-              />
-              <h2 className="text-lg font-extrabold tracking-tight">
-                {loc(lang, menuItem.nameEl, menuItem.nameEn)}
-              </h2>
+        <div className="px-5 sm:px-6 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+          <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-3" />
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: menuItem.accentColor }}
+                />
+                <h2 className="text-base sm:text-lg font-bold tracking-tight truncate">
+                  {loc(lang, menuItem.nameEl, menuItem.nameEn)}
+                </h2>
+              </div>
+              {(menuItem.descriptionEl || menuItem.descriptionEn) && (
+                <p className="text-xs text-zinc-400 mt-1">
+                  {loc(lang, menuItem.descriptionEl, menuItem.descriptionEn)}
+                </p>
+              )}
             </div>
-            {(menuItem.descriptionEl || menuItem.descriptionEn) && (
-              <p className="text-xs text-stone-400 mt-1">
-                {loc(lang, menuItem.descriptionEl, menuItem.descriptionEn)}
-              </p>
-            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-tactile p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 cursor-pointer shrink-0"
+            >
+              <X className="w-4.5 h-4.5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Scrollable Modifier Groups */}
-        <div className="flex-1 overflow-y-auto p-5 md:p-6 space-y-6 bg-[#faf8f5]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 md:p-6 space-y-4 sm:space-y-5 bg-[#f7f6f3]">
           {attachedGroups.map((group) => {
             // Hide Sugar Type when Σκέτος (0 sugar) is selected
             if (group.role === 'sugar_type' && isSweetnessZero) {
@@ -441,25 +444,25 @@ export function ProductCustomizerModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 bg-white border-t border-stone-200 flex flex-wrap items-center justify-between gap-4">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 pb-safe-sm sm:pb-4 bg-white border-t border-zinc-200/80 flex items-center justify-between gap-3">
           {/* Item Qty Stepper */}
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs font-bold text-stone-500 uppercase">{t(lang, 'quantity')}</span>
-            <div className="flex items-center gap-2 bg-stone-100 p-1 rounded-xl">
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline text-xs font-semibold text-zinc-500 uppercase">{t(lang, 'quantity')}</span>
+            <div className="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-xl">
               <button
                 type="button"
                 disabled={quantity <= 1}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="w-8 h-8 rounded-lg bg-white shadow-2xs hover:bg-stone-50 disabled:opacity-40 flex items-center justify-center cursor-pointer"
+                className="btn-tactile w-8 h-8 rounded-lg bg-white shadow-2xs hover:bg-zinc-50 disabled:opacity-40 flex items-center justify-center cursor-pointer"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="w-8 text-center font-extrabold font-mono-num text-base">{quantity}</span>
+              <span className="w-7 text-center font-bold font-mono-num text-sm">{quantity}</span>
               <button
                 type="button"
                 disabled={quantity >= breakdown.maxMakeableQty}
                 onClick={() => setQuantity((q) => Math.min(breakdown.maxMakeableQty, q + 1))}
-                className="w-8 h-8 rounded-lg bg-white shadow-2xs hover:bg-stone-50 disabled:opacity-40 flex items-center justify-center cursor-pointer"
+                className="btn-tactile w-8 h-8 rounded-lg bg-white shadow-2xs hover:bg-zinc-50 disabled:opacity-40 flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -470,11 +473,11 @@ export function ProductCustomizerModal({
             type="button"
             disabled={!breakdown.canFulfill}
             onClick={handleSubmit}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 disabled:bg-stone-300 disabled:text-stone-500 text-stone-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
+            className="btn-tactile flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 rounded-2xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] hover:from-[#b87638] hover:to-[#9e5d22] disabled:from-zinc-300 disabled:to-zinc-300 disabled:text-zinc-500 text-white font-semibold text-xs sm:text-sm shadow-sm cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>{initialDraft ? t(lang, 'updateCart') : t(lang, 'addToCart')}</span>
-            <span className="font-mono-num bg-stone-950/15 px-2.5 py-0.5 rounded-lg">
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span className="truncate">{initialDraft ? t(lang, 'updateCart') : t(lang, 'addToCart')}</span>
+            <span className="font-mono-num bg-black/15 px-2 py-0.5 rounded-lg shrink-0">
               {formatEur(breakdown.totalPrice, lang)}
             </span>
           </button>

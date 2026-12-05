@@ -552,21 +552,24 @@ export function MenuRecipeBuilder() {
 
       {/* Product & Recipe Editor Modal */}
       {editingItem && (
-        <div className="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 md:p-6 animate-backdrop-in">
           <form
             onSubmit={saveProduct}
-            className="bg-white rounded-3xl border border-stone-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
+            className="bg-white rounded-t-[28px] sm:rounded-3xl border border-zinc-200/80 w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl animate-modal-in"
           >
-            <div className="px-6 py-4 bg-stone-900 text-white flex items-center justify-between">
-              <h3 className="font-extrabold text-sm">
-                {editingItem.id ? t(lang, 'editProduct') : t(lang, 'newProduct')}
-              </h3>
-              <button type="button" onClick={() => setEditingItem(null)} className="p-1.5 rounded-lg bg-stone-800 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
+            <div className="px-5 sm:px-6 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm">
+                  {editingItem.id ? t(lang, 'editProduct') : t(lang, 'newProduct')}
+                </h3>
+                <button type="button" onClick={() => setEditingItem(null)} className="btn-tactile p-1.5 rounded-lg bg-white/[0.08] cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs bg-[#faf8f5]">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-xs bg-[#f7f6f3]">
               <div className="bg-white rounded-2xl border border-stone-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-stone-600 mb-1">{lang === 'el' ? 'Όνομα (Ελληνικά)' : 'Name (Greek)'}</label>
@@ -798,11 +801,11 @@ export function MenuRecipeBuilder() {
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-white border-t border-stone-200 flex justify-end gap-2">
-              <button type="button" onClick={() => setEditingItem(null)} className="px-4 py-2 rounded-xl bg-stone-100 text-xs font-bold cursor-pointer">
+            <div className="px-5 sm:px-6 py-4 pb-safe-sm sm:pb-4 bg-white border-t border-zinc-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setEditingItem(null)} className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 text-xs font-semibold cursor-pointer">
                 {t(lang, 'cancel')}
               </button>
-              <button type="submit" className="px-6 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold cursor-pointer">
+              <button type="submit" className="btn-tactile px-6 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] text-white text-xs font-semibold cursor-pointer">
                 {t(lang, 'save')}
               </button>
             </div>
@@ -812,23 +815,26 @@ export function MenuRecipeBuilder() {
 
       {/* Modifier Group Editor Modal */}
       {editingGroup && (
-        <div className="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 md:p-6 animate-backdrop-in">
           <form
             onSubmit={saveGroup}
-            className="bg-white rounded-3xl border border-stone-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
+            className="bg-white rounded-t-[28px] sm:rounded-3xl border border-zinc-200/80 w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl animate-modal-in"
           >
-            <div className="px-6 py-4 bg-stone-900 text-white flex items-center justify-between">
-              <h3 className="font-extrabold text-sm">
-                {editingGroup.id ? t(lang, 'editModifierGroup') : t(lang, 'newModifierGroup')}
-              </h3>
-              <button type="button" onClick={() => setEditingGroup(null)} className="p-1.5 rounded-lg bg-stone-800 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
+            <div className="px-5 sm:px-6 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm">
+                  {editingGroup.id ? t(lang, 'editModifierGroup') : t(lang, 'newModifierGroup')}
+                </h3>
+                <button type="button" onClick={() => setEditingGroup(null)} className="btn-tactile p-1.5 rounded-lg bg-white/[0.08] cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs bg-[#faf8f5]">
-              <div className="bg-white rounded-2xl border border-stone-200 p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="col-span-2">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs bg-[#f7f6f3]">
+              <div className="bg-white rounded-2xl border border-zinc-200/80 p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="sm:col-span-2">
                   <label className="block font-bold text-stone-600 mb-1">{lang === 'el' ? 'Όνομα Ομάδας (EL)' : 'Group Name (EL)'}</label>
                   <input
                     required
@@ -837,7 +843,7 @@ export function MenuRecipeBuilder() {
                     className="w-full px-3 py-2 rounded-xl border border-stone-300"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block font-bold text-stone-600 mb-1">{lang === 'el' ? 'Όνομα Ομάδας (EN)' : 'Group Name (EN)'}</label>
                   <input
                     value={editingGroup.nameEn}
@@ -915,8 +921,8 @@ export function MenuRecipeBuilder() {
                 </div>
 
                 {editingGroup.options.map((opt, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-[#faf8f5] border border-stone-200 space-y-2">
-                    <div className="grid grid-cols-12 gap-2 items-center">
+                  <div key={idx} className="p-3 rounded-xl bg-[#f9f8f6] border border-zinc-200 space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                       <input
                         placeholder="Όνομα (EL)"
                         value={opt.nameEl}
@@ -925,7 +931,7 @@ export function MenuRecipeBuilder() {
                           opts[idx] = { ...opt, nameEl: e.target.value };
                           setEditingGroup({ ...editingGroup, options: opts });
                         }}
-                        className="col-span-4 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white"
+                        className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white"
                       />
                       <input
                         placeholder="Name (EN)"
@@ -935,7 +941,7 @@ export function MenuRecipeBuilder() {
                           opts[idx] = { ...opt, nameEn: e.target.value };
                           setEditingGroup({ ...editingGroup, options: opts });
                         }}
-                        className="col-span-4 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white"
+                        className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white"
                       />
                       <input
                         type="number"
@@ -947,9 +953,9 @@ export function MenuRecipeBuilder() {
                           opts[idx] = { ...opt, priceDelta: parseFloat(e.target.value) || 0 };
                           setEditingGroup({ ...editingGroup, options: opts });
                         }}
-                        className="col-span-2 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white font-mono-num"
+                        className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white font-mono-num"
                       />
-                      <div className="col-span-2 flex justify-end gap-1">
+                      <div className="sm:col-span-2 flex justify-end gap-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -1033,11 +1039,11 @@ export function MenuRecipeBuilder() {
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-white border-t border-stone-200 flex justify-end gap-2">
-              <button type="button" onClick={() => setEditingGroup(null)} className="px-4 py-2 rounded-xl bg-stone-100 text-xs font-bold cursor-pointer">
+            <div className="px-5 sm:px-6 py-4 pb-safe-sm sm:pb-4 bg-white border-t border-zinc-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setEditingGroup(null)} className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 text-xs font-semibold cursor-pointer">
                 {t(lang, 'cancel')}
               </button>
-              <button type="submit" className="px-6 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold cursor-pointer">
+              <button type="submit" className="btn-tactile px-6 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] text-white text-xs font-semibold cursor-pointer">
                 {t(lang, 'save')}
               </button>
             </div>

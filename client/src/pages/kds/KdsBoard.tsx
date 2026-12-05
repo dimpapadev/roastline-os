@@ -197,39 +197,39 @@ export function KdsBoard() {
   }, [recipeModal, menuMap, grpLookup, ingLookup, stockMap]);
 
   return (
-    <div className="min-h-[calc(100vh-3.75rem)] bg-[#10131a] text-stone-100 p-4 md:p-6">
-      <div className="max-w-[1680px] mx-auto space-y-5">
+    <div className="min-h-[calc(100dvh-3.75rem)] bg-[#0b0b0e] bg-dot-dark text-zinc-100 p-3.5 sm:p-5 md:p-6">
+      <div className="max-w-[1680px] mx-auto space-y-4 sm:space-y-5">
         {/* Role-Dedicated Station Header */}
-        <div className="bg-[#181c26] border border-stone-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 flex-wrap">
-            <div className="flex items-center gap-3">
+        <div className="glass-dark border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
+            <div className="flex items-center gap-3 min-w-0">
               <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-lg"
-                style={{ backgroundColor: myDepartment?.color || '#d97706' }}
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-white shadow-lg ring-1 ring-white/15 shrink-0"
+                style={{ backgroundColor: myDepartment?.color || '#b86f2d' }}
               >
-                <ChefHat className="w-6 h-6" />
+                <ChefHat className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <h1 className="text-base font-black text-white leading-tight">
+              <div className="min-w-0">
+                <h1 className="text-base font-bold text-white leading-tight truncate">
                   {myDepartment ? loc(lang, myDepartment.nameEl, myDepartment.nameEn) : t(lang, 'kdsTitle')}
                 </h1>
-                <p className="text-xs text-stone-400">
+                <p className="text-[11px] sm:text-xs text-zinc-400 truncate">
                   {lang === 'el'
-                    ? 'Προετοιμασία παραγγελιών τμήματος, συνταγές & ειδοποίηση σερβιτόρων'
-                    : 'Station order preparation, live recipes & instant server calls'}
+                    ? 'Προετοιμασία παραγγελιών, συνταγές & κλήση σερβιτόρων'
+                    : 'Station order preparation, live recipes & server calls'}
                 </p>
               </div>
             </div>
 
             {/* Live Queue Counters */}
-            <div className="flex items-center gap-2 text-xs font-extrabold">
-              <span className="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-300 border border-blue-500/30 font-mono-num">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold overflow-x-auto no-scrollbar">
+              <span className="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/12 text-sky-300 border border-sky-500/25 font-mono-num">
                 {t(lang, 'queued')}: {queuedCount}
               </span>
-              <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono-num">
+              <span className="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#d49b57]/12 text-[#e8bd84] border border-[#d49b57]/25 font-mono-num">
                 {t(lang, 'preparing')}: {preparingCount}
               </span>
-              <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono-num">
+              <span className="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/12 text-emerald-300 border border-emerald-500/25 font-mono-num">
                 {t(lang, 'ready')}: {readyCount}
               </span>
             </div>
@@ -240,19 +240,19 @@ export function KdsBoard() {
             <button
               type="button"
               onClick={() => openCallModal(null)}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-black flex items-center gap-1.5 shadow-md shadow-amber-900/30 transition cursor-pointer"
+              className="btn-tactile flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#d49b57] to-[#b86f2d] hover:from-[#e2ae6f] hover:to-[#c58242] text-zinc-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
             >
-              <Megaphone className="w-4 h-4" />
+              <Megaphone className="w-3.5 h-3.5" />
               <span>{lang === 'el' ? 'Κλήση Σερβιτόρου' : 'Call Server'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowCompleted((v) => !v)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition cursor-pointer ${
+              className={`btn-tactile px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border cursor-pointer ${
                 showCompleted
-                  ? 'bg-stone-700 border-stone-600 text-white'
-                  : 'bg-stone-900 border-stone-800 text-stone-400 hover:text-stone-200'
+                  ? 'bg-white/[0.12] border-white/[0.2] text-white'
+                  : 'bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:text-white'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -262,7 +262,7 @@ export function KdsBoard() {
             <button
               type="button"
               onClick={() => setShowWastage(true)}
-              className="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="btn-tactile px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/22 border border-rose-500/25 text-rose-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>{t(lang, 'reportWastage')}</span>
@@ -272,10 +272,10 @@ export function KdsBoard() {
 
         {/* Active Station Tickets Grid */}
         {displayedTickets.length === 0 ? (
-          <div className="bg-[#181c26] border border-stone-800 rounded-3xl py-20 text-center space-y-2">
-            <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto opacity-80" />
-            <h3 className="text-lg font-extrabold text-white">{t(lang, 'noActiveTickets')}</h3>
-            <p className="text-sm text-stone-400">{t(lang, 'allCaughtUp')}</p>
+          <div className="glass-dark border border-white/[0.08] rounded-3xl py-20 px-4 text-center space-y-2">
+            <CheckCircle2 className="w-11 h-11 text-emerald-400 mx-auto opacity-80" />
+            <h3 className="text-lg font-bold text-white">{t(lang, 'noActiveTickets')}</h3>
+            <p className="text-sm text-zinc-400">{t(lang, 'allCaughtUp')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start">
@@ -283,22 +283,22 @@ export function KdsBoard() {
               const elapsed = formatElapsed(ticket.createdAt, nowMs);
               const timerBadge =
                 elapsed.minutes >= 10
-                  ? 'bg-red-600 text-white animate-pulse'
+                  ? 'bg-rose-600 text-white animate-pulse'
                   : elapsed.minutes >= 5
-                  ? 'bg-amber-500 text-stone-950'
-                  : 'bg-stone-800 text-stone-200';
+                  ? 'bg-[#d49b57] text-zinc-950'
+                  : 'bg-black/30 text-zinc-100';
 
               const borderClass =
                 ticket.status === 'ready'
-                  ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+                  ? 'border-emerald-500/70 ring-1 ring-emerald-500/25'
                   : ticket.status === 'preparing'
-                  ? 'border-amber-500/80'
-                  : 'border-stone-700';
+                  ? 'border-[#d49b57]/65'
+                  : 'border-white/[0.09]';
 
               return (
                 <div
                   key={ticket.id}
-                  className={`bg-[#1a1f2b] rounded-2xl border-2 overflow-hidden shadow-xl flex flex-col ${borderClass}`}
+                  className={`bg-[#141419] rounded-2xl border overflow-hidden shadow-xl flex flex-col transition-all duration-200 ${borderClass}`}
                 >
                   {/* Ticket Header */}
                   <div
@@ -306,10 +306,10 @@ export function KdsBoard() {
                     style={{
                       background:
                         ticket.status === 'ready'
-                          ? '#059669'
+                          ? 'linear-gradient(135deg, #059669, #047857)'
                           : ticket.status === 'preparing'
-                          ? '#b45309'
-                          : '#242a38',
+                          ? 'linear-gradient(135deg, #b86f2d, #92521b)'
+                          : '#1c1c24',
                     }}
                   >
                     <div className="min-w-0">
@@ -552,25 +552,28 @@ export function KdsBoard() {
 
       {/* Recipe Ingredients & Step-by-Step Preparation Guide Modal */}
       {recipeModal && inspectedRecipeData && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#1b1f2a] text-stone-100 border border-stone-700 rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-6 py-4 bg-[#121620] border-b border-stone-800 flex items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-amber-400 text-xs font-extrabold uppercase tracking-wider">
-                  <BookOpen className="w-4 h-4" />
-                  <span>{lang === 'el' ? 'Κάρτα Συνταγής & Εκτέλεσης' : 'Recipe & Preparation Card'}</span>
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
+          <div className="bg-[#15151b] text-zinc-100 border border-white/10 rounded-t-[28px] sm:rounded-3xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl animate-modal-in">
+            <div className="px-5 sm:px-6 pt-3 sm:py-4 pb-4 bg-[#0e0e13] border-b border-white/[0.08]">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[#d49b57] text-[11px] font-semibold uppercase tracking-wider">
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{lang === 'el' ? 'Κάρτα Συνταγής & Εκτέλεσης' : 'Recipe & Preparation Card'}</span>
+                  </div>
+                  <h3 className="text-base sm:text-lg font-bold text-white mt-0.5 truncate">
+                    {recipeModal.item.quantity}x {loc(lang, recipeModal.item.nameEl, recipeModal.item.nameEn)}
+                  </h3>
                 </div>
-                <h3 className="text-lg font-black text-white mt-0.5">
-                  {recipeModal.item.quantity}x {loc(lang, recipeModal.item.nameEl, recipeModal.item.nameEn)}
-                </h3>
+                <button
+                  type="button"
+                  onClick={() => setRecipeModal(null)}
+                  className="btn-tactile p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setRecipeModal(null)}
-                className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
@@ -644,11 +647,11 @@ export function KdsBoard() {
               </div>
             </div>
 
-            <div className="px-6 py-3.5 bg-[#121620] border-t border-stone-800 flex justify-end">
+            <div className="px-5 sm:px-6 py-3.5 pb-safe-sm sm:pb-3.5 bg-[#0e0e13] border-t border-white/[0.08] flex justify-end">
               <button
                 type="button"
                 onClick={() => setRecipeModal(null)}
-                className="px-5 py-2 rounded-xl bg-amber-500 text-stone-950 font-extrabold text-xs cursor-pointer"
+                className="btn-tactile w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-xl bg-[#d49b57] text-zinc-950 font-bold text-xs cursor-pointer"
               >
                 {t(lang, 'close')}
               </button>
@@ -659,26 +662,29 @@ export function KdsBoard() {
 
       {/* Call Server Modal */}
       {callModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
           <form
             onSubmit={handleSendServerCall}
-            className="bg-[#1b1f2a] text-stone-100 border border-stone-700 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl"
+            className="bg-[#15151b] text-zinc-100 border border-white/10 rounded-t-[28px] sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-modal-in"
           >
-            <div className="px-5 py-4 bg-amber-500 text-stone-950 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-black text-sm">
-                <Megaphone className="w-4 h-4" />
-                <span>
-                  {lang === 'el' ? 'Κλήση Σερβιτόρου' : 'Call Server'}
-                  {callModal.ticket ? ` • #${callModal.ticket.orderNumber}` : ''}
-                </span>
+            <div className="px-5 pt-3 sm:py-4 pb-4 bg-gradient-to-r from-[#d49b57] to-[#b86f2d] text-zinc-950">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-black/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-bold text-sm">
+                  <Megaphone className="w-4 h-4" />
+                  <span>
+                    {lang === 'el' ? 'Κλήση Σερβιτόρου' : 'Call Server'}
+                    {callModal.ticket ? ` • #${callModal.ticket.orderNumber}` : ''}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCallModal(null)}
+                  className="p-1.5 rounded-lg bg-black/15 hover:bg-black/25 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setCallModal(null)}
-                className="p-1 rounded-lg bg-black/15 hover:bg-black/25 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
 
             <div className="p-5 space-y-4 text-xs">
@@ -719,18 +725,18 @@ export function KdsBoard() {
               </div>
             </div>
 
-            <div className="px-5 py-4 border-t border-stone-800 flex justify-end gap-2">
+            <div className="px-5 py-4 pb-safe-sm sm:pb-4 border-t border-white/[0.08] flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setCallModal(null)}
-                className="px-4 py-2 rounded-xl bg-stone-800 text-xs font-bold cursor-pointer"
+                className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-white/[0.08] text-xs font-semibold cursor-pointer"
               >
                 {t(lang, 'cancel')}
               </button>
               <button
                 type="submit"
                 disabled={callingServer}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-black cursor-pointer"
+                className="btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 sm:py-2 rounded-xl bg-[#d49b57] hover:bg-[#e2ae6f] text-zinc-950 text-xs font-bold cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{lang === 'el' ? 'Αποστολή Κλήσης' : 'Send Call'}</span>

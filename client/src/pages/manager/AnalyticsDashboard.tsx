@@ -44,86 +44,86 @@ export function AnalyticsDashboard({ onNavigateInventory }: Props) {
       value: formatEur(analytics.totalRevenue, lang),
       sub: `${t(lang, 'netValue')}: ${formatEur(analytics.netRevenue, lang)} • ΦΠΑ: ${formatEur(analytics.totalVat, lang)}`,
       icon: Euro,
-      accent: 'bg-amber-500 text-stone-950',
+      accent: 'bg-[#f9efe5] text-[#9c5a20] border border-[#d49b57]/30',
     },
     {
       label: t(lang, 'kpiGrossProfit'),
       value: formatEur(analytics.grossProfit, lang),
       sub: `${analytics.grossMarginPct.toFixed(1)}% ${t(lang, 'estimatedMargin')} • COGS ${formatEur(analytics.totalCogs, lang)}`,
       icon: TrendingUp,
-      accent: 'bg-emerald-600 text-white',
+      accent: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
     },
     {
       label: t(lang, 'kpiOrders'),
       value: String(analytics.totalOrders),
       sub: `${t(lang, 'dineIn')}: ${analytics.dineInOrders} • ${t(lang, 'takeaway')}: ${analytics.takeawayOrders}`,
       icon: ShoppingBag,
-      accent: 'bg-blue-600 text-white',
+      accent: 'bg-sky-50 text-sky-700 border border-sky-200/80',
     },
     {
       label: t(lang, 'kpiAvgTicket'),
       value: formatEur(analytics.averageTicketValue, lang),
       sub: `${t(lang, 'tip')}: ${formatEur(analytics.totalTips, lang)} • ${lang === 'el' ? 'Εξοφλημένες' : 'Paid'}: ${analytics.paidOrders}`,
       icon: Receipt,
-      accent: 'bg-stone-900 text-white',
+      accent: 'bg-zinc-100 text-zinc-900 border border-zinc-200/80',
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
         {kpis.map((k) => {
           const Icon = k.icon;
           return (
             <div
               key={k.label}
-              className="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-card hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+              className="bg-white rounded-2xl border border-zinc-200/80 p-4 sm:p-5 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="text-xs font-bold text-stone-500 uppercase tracking-wide">
+                <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
                   {k.label}
                 </span>
                 <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${k.accent}`}>
                   <Icon className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-3 text-2xl font-black font-mono-num text-stone-950">{k.value}</div>
-              <div className="mt-1.5 text-[11px] font-medium text-stone-500">{k.sub}</div>
+              <div className="mt-3 text-2xl font-bold font-mono-num text-zinc-950">{k.value}</div>
+              <div className="mt-1.5 text-[11px] font-medium text-zinc-500 leading-snug">{k.sub}</div>
             </div>
           );
         })}
       </div>
 
       {/* Main Charts & Z-Report Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
         {/* Hourly Sales Chart */}
-        <div className="xl:col-span-7 bg-white rounded-2xl border border-stone-200 p-5 shadow-2xs">
+        <div className="xl:col-span-7 bg-white rounded-2xl border border-zinc-200/80 p-4 sm:p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-extrabold text-stone-900">{t(lang, 'hourlySalesTitle')}</h3>
-            <span className="text-xs font-mono-num text-stone-400">{analytics.date}</span>
+            <h3 className="text-sm font-bold text-zinc-900">{t(lang, 'hourlySalesTitle')}</h3>
+            <span className="text-xs font-mono-num text-zinc-400">{analytics.date}</span>
           </div>
-          <div className="h-64 w-full">
+          <div className="h-56 sm:h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={analytics.hourlySeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="amberGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#d97706" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#d97706" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#b86f2d" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#b86f2d" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
-                <XAxis dataKey="hour" tick={{ fontSize: 11, fill: '#78716c' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#78716c' }} tickFormatter={(v) => `${v}€`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
+                <XAxis dataKey="hour" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}€`} />
                 <Tooltip
                   formatter={(value: number) => [formatEur(value, lang), lang === 'el' ? 'Τζίρος' : 'Revenue']}
-                  contentStyle={{ borderRadius: 12, borderColor: '#e7e5e4', fontSize: 12 }}
+                  contentStyle={{ borderRadius: 14, borderColor: '#e4e4e7', fontSize: 12, boxShadow: '0 8px 24px -8px rgba(0,0,0,0.12)' }}
                 />
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#d97706"
-                  strokeWidth={3}
+                  stroke="#b86f2d"
+                  strokeWidth={2.5}
                   fill="url(#amberGrad)"
                 />
               </AreaChart>

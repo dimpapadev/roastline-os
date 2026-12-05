@@ -80,17 +80,17 @@ export function CloseDayView() {
           onSubmit={handleCloseStore}
           className="xl:col-span-7 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs"
         >
-          <div className="p-5 bg-[#1b1512] text-white flex items-center justify-between">
+          <div className="p-4 sm:p-5 bg-[#0f0f13] text-white flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-amber-400 text-xs font-extrabold uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[#d49b57] text-[11px] font-semibold uppercase tracking-wider">
                 <Moon className="w-4 h-4" />
                 <span>{lang === 'el' ? 'Κλείσιμο Καταστήματος Ημέρας (End-of-Day)' : 'Close Store for the Day (EOD)'}</span>
               </div>
-              <h2 className="text-lg font-black mt-0.5">
+              <h2 className="text-base sm:text-lg font-bold mt-0.5">
                 {lang === 'el' ? 'Έλεγχος Ταμείου, Βαρδιών & Έκδοση KPIs Ημέρας' : 'Cash Reconciliation, Shifts & Daily KPI Snapshot'}
               </h2>
             </div>
-            <span className="font-mono-num text-xs bg-stone-800 px-3 py-1 rounded-xl text-stone-300">
+            <span className="font-mono-num text-xs bg-white/[0.08] px-3 py-1 rounded-xl text-zinc-300">
               {analytics?.date}
             </span>
           </div>
@@ -250,7 +250,7 @@ export function CloseDayView() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 rounded-2xl bg-stone-950 hover:bg-stone-800 text-amber-400 font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition"
+              className="btn-tactile w-full py-3.5 px-4 rounded-2xl bg-[#141418] hover:bg-zinc-800 text-[#e2ae6f] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
               <FileBarChart2 className="w-5 h-5" />
               <span>
@@ -322,20 +322,23 @@ export function CloseDayView() {
 
       {/* Full Printable Executive Daily KPI Closing Report Modal */}
       {viewingReport && (
-        <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
-          <div className="bg-white rounded-3xl border border-stone-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-6 py-4 bg-[#1b1512] text-white flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black">
-                  {lang === 'el' ? 'Εκτελεστική Αναφορά Κλεισίματος Ημέρας (KPIs & Z-Report)' : 'End-of-Day Executive KPI Report'}
-                </h3>
-                <p className="text-xs text-stone-400">
-                  {settings?.storeName} • {viewingReport.businessDate} • Α.Φ.Μ. {settings?.afm}
-                </p>
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 md:p-6 animate-backdrop-in">
+          <div className="bg-white rounded-t-[28px] sm:rounded-3xl border border-zinc-200/80 w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl animate-modal-in">
+            <div className="px-5 sm:px-6 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold truncate">
+                    {lang === 'el' ? 'Εκτελεστική Αναφορά Κλεισίματος (KPIs & Z-Report)' : 'End-of-Day Executive KPI Report'}
+                  </h3>
+                  <p className="text-xs text-zinc-400 truncate">
+                    {settings?.storeName} • {viewingReport.businessDate} • Α.Φ.Μ. {settings?.afm}
+                  </p>
+                </div>
+                <button onClick={() => setViewingReport(null)} className="btn-tactile p-2 rounded-xl bg-white/[0.08] cursor-pointer shrink-0">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button onClick={() => setViewingReport(null)} className="p-2 rounded-xl bg-stone-800 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs bg-[#faf8f5]">
@@ -416,19 +419,19 @@ export function CloseDayView() {
               )}
             </div>
 
-            <div className="px-6 py-4 bg-white border-t border-stone-200 flex justify-end gap-2">
+            <div className="px-5 sm:px-6 py-4 pb-safe-sm sm:pb-4 bg-white border-t border-zinc-200 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold cursor-pointer"
+                className="btn-tactile inline-flex items-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-semibold cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
-                <span>{lang === 'el' ? 'Εκτύπωση Αναφοράς' : 'Print Report'}</span>
+                <span>{lang === 'el' ? 'Εκτύπωση' : 'Print'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewingReport(null)}
-                className="px-5 py-2 rounded-xl bg-stone-900 text-white text-xs font-extrabold cursor-pointer"
+                className="btn-tactile px-5 py-2.5 sm:py-2 rounded-xl bg-[#141418] text-white text-xs font-semibold cursor-pointer"
               >
                 {lang === 'el' ? 'Κλείσιμο' : 'Close'}
               </button>

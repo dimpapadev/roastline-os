@@ -14,16 +14,18 @@ export function getStoreSettings(): StoreSettings {
     phone: String(row.phone),
     eftPosProvider: String(row.eft_pos_provider),
     irisMerchantId: String(row.iris_merchant_id),
+    snowEnabled: Boolean(row.snow_enabled),
   };
 }
 
 export function updateStoreSettings(patch: Partial<StoreSettings>): StoreSettings {
   const db = getDb();
   const current = getStoreSettings();
+  const nextSnow = patch.snowEnabled !== undefined ? (patch.snowEnabled ? 1 : 0) : current.snowEnabled ? 1 : 0;
   db.prepare(`
     UPDATE store_settings SET
       store_name = ?, store_subtitle = ?, afm = ?, doy = ?,
-      address = ?, phone = ?, eft_pos_provider = ?, iris_merchant_id = ?
+      address = ?, phone = ?, eft_pos_provider = ?, iris_merchant_id = ?, snow_enabled = ?
     WHERE id = 1
   `).run(
     patch.storeName ?? current.storeName,
@@ -33,7 +35,8 @@ export function updateStoreSettings(patch: Partial<StoreSettings>): StoreSetting
     patch.address ?? current.address,
     patch.phone ?? current.phone,
     patch.eftPosProvider ?? current.eftPosProvider,
-    patch.irisMerchantId ?? current.irisMerchantId
+    patch.irisMerchantId ?? current.irisMerchantId,
+    nextSnow
   );
   return getStoreSettings();
 }

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Building2, ChefHat, Edit3, Plus, Save, Trash2, Users, UtensilsCrossed, X } from 'lucide-react';
+import { Building2, ChefHat, Edit3, Plus, Save, Snowflake, Sparkles, Trash2, Users, UtensilsCrossed, X } from 'lucide-react';
 import type { Department, FloorTable, StaffMember, StaffRole, TableZone } from '@roastline/shared';
 import { useStore } from '../../context/StoreContext';
 import { api } from '../../api/client';
 import { loc, t } from '../../i18n/translations';
 
 export function StoreAdminView() {
-  const { lang, settings, departments, tables, staffList, refreshAll, showToast } = useStore();
+  const { lang, settings, departments, tables, staffList, refreshAll, snowEnabled, toggleSnow, showToast } = useStore();
 
   const [storeForm, setStoreForm] = useState({
     storeName: settings?.storeName ?? '',
@@ -177,29 +177,99 @@ export function StoreAdminView() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+    <div className="space-y-5 text-xs">
+      {/* Seasonal Ambience & Falling Snow Control Card */}
+      <div className="bg-white rounded-2xl border border-zinc-200/80 p-4 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition ${
+              snowEnabled
+                ? 'bg-sky-500/12 text-sky-600 border border-sky-300/60'
+                : 'bg-zinc-100 text-zinc-500 border border-zinc-200/80'
+            }`}
+          >
+            <Snowflake className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-bold text-sm text-zinc-900">
+                {lang === 'el' ? 'Εποχιακή Ατμόσφαιρα — Χιονόπτωση (Falling Snow)' : 'Seasonal Ambience — Falling Snow'}
+              </h3>
+              <span
+                className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                  snowEnabled
+                    ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                    : 'bg-zinc-100 text-zinc-500'
+                }`}
+              >
+                {snowEnabled ? 'ON' : 'OFF'}
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-relaxed">
+              {lang === 'el'
+                ? 'Ενεργοποιήστε ή απενεργοποιήστε το διακριτικό εφέ χιονιού σε πραγματικό χρόνο σε όλα τα τερματικά (Σάλα, KDS, Σύνδεση & Διεύθυνση).'
+                : 'Toggle the subtle falling snow animation in real time across every station (Floor POS, KDS, Login & Manager).'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={async () => {
+            await toggleSnow();
+            showToast({
+              type: 'info',
+              title: !snowEnabled
+                ? lang === 'el'
+                  ? 'Ενεργοποιήθηκε το εφέ χιονιού σε όλο το κατάστημα!'
+                  : 'Falling snow enabled store-wide!'
+                : lang === 'el'
+                ? 'Απενεργοποιήθηκε το εφέ χιονιού'
+                : 'Falling snow turned off',
+            });
+          }}
+          className={`btn-tactile shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs cursor-pointer ${
+            snowEnabled
+              ? 'bg-[#141418] hover:bg-zinc-800 text-white'
+              : 'bg-gradient-to-r from-[#c58242] to-[#b06b2c] text-white shadow-sm'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>
+            {snowEnabled
+              ? lang === 'el'
+                ? 'Απενεργοποίηση Χιονιού'
+                : 'Turn Snow Off'
+              : lang === 'el'
+              ? 'Ενεργοποίηση Χιονιού'
+              : 'Turn Snow On'}
+          </span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
       {/* Greek Store & Fiscal Settings */}
-      <form onSubmit={saveStore} className="bg-white rounded-2xl border border-stone-200/80 p-5 space-y-4 shadow-card">
-        <div className="flex items-center gap-2 font-extrabold text-sm text-stone-900">
-          <Building2 className="w-4 h-4 text-amber-600" />
+      <form onSubmit={saveStore} className="bg-white rounded-2xl border border-zinc-200/80 p-4 sm:p-5 space-y-4 shadow-card">
+        <div className="flex items-center gap-2 font-bold text-sm text-zinc-900">
+          <Building2 className="w-4 h-4 text-[#b86f2d]" />
           <span>{lang === 'el' ? 'Στοιχεία Επιχείρησης & Πληρωμών (myDATA / EFT-POS)' : 'Greek Fiscal & Payment Settings'}</span>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
-            <label className="block font-bold text-stone-500 mb-1">{lang === 'el' ? 'Επωνυμία Καταστήματος' : 'Store Name'}</label>
-            <input value={storeForm.storeName} onChange={(e) => setStoreForm({ ...storeForm, storeName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-stone-300" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2">
+            <label className="block font-semibold text-zinc-500 mb-1">{lang === 'el' ? 'Επωνυμία Καταστήματος' : 'Store Name'}</label>
+            <input value={storeForm.storeName} onChange={(e) => setStoreForm({ ...storeForm, storeName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-zinc-300" />
           </div>
           <div>
-            <label className="block font-bold text-stone-500 mb-1">Α.Φ.Μ.</label>
-            <input value={storeForm.afm} onChange={(e) => setStoreForm({ ...storeForm, afm: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-stone-300 font-mono-num" />
+            <label className="block font-semibold text-zinc-500 mb-1">Α.Φ.Μ.</label>
+            <input value={storeForm.afm} onChange={(e) => setStoreForm({ ...storeForm, afm: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-zinc-300 font-mono-num" />
           </div>
           <div>
-            <label className="block font-bold text-stone-500 mb-1">Δ.Ο.Υ.</label>
-            <input value={storeForm.doy} onChange={(e) => setStoreForm({ ...storeForm, doy: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-stone-300" />
+            <label className="block font-semibold text-zinc-500 mb-1">Δ.Ο.Υ.</label>
+            <input value={storeForm.doy} onChange={(e) => setStoreForm({ ...storeForm, doy: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-zinc-300" />
           </div>
-          <div className="col-span-2">
-            <label className="block font-bold text-stone-500 mb-1">{lang === 'el' ? 'Διεύθυνση' : 'Address'}</label>
-            <input value={storeForm.address} onChange={(e) => setStoreForm({ ...storeForm, address: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-stone-300" />
+          <div className="sm:col-span-2">
+            <label className="block font-semibold text-zinc-500 mb-1">{lang === 'el' ? 'Διεύθυνση' : 'Address'}</label>
+            <input value={storeForm.address} onChange={(e) => setStoreForm({ ...storeForm, address: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-zinc-300" />
           </div>
           <div>
             <label className="block font-bold text-stone-500 mb-1">{lang === 'el' ? 'Πάροχος EFT-POS' : 'EFT-POS Provider'}</label>
@@ -411,11 +481,12 @@ export function StoreAdminView() {
             <option value="PATIO">{t(lang, 'zonePatio')}</option>
             <option value="BAR">{t(lang, 'zoneBar')}</option>
           </select>
-          <button type="submit" className="col-span-2 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-stone-900 text-white font-bold cursor-pointer">
+          <button type="submit" className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#141418] text-white font-semibold cursor-pointer">
             <Plus className="w-3.5 h-3.5" />
             <span>{tableForm.id ? t(lang, 'save') : lang === 'el' ? 'Προσθήκη Τραπεζιού' : 'Add Table'}</span>
           </button>
         </form>
+      </div>
       </div>
     </div>
   );

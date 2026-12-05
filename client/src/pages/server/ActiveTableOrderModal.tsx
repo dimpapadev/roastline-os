@@ -99,34 +99,37 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
-      <div className="bg-white rounded-3xl shadow-2xl border border-stone-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 md:p-6 animate-backdrop-in">
+      <div className="bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-zinc-200/80 w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden animate-modal-in">
         {/* Header */}
-        <div className="px-6 py-4 bg-[#1b1512] text-white flex items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <UtensilsCrossed className="w-4 h-4 text-amber-400" />
-              <h2 className="text-lg font-extrabold">
-                {loc(lang, table.nameEl, table.nameEn)} • #{order.orderNumber}
-              </h2>
+        <div className="px-5 sm:px-6 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+          <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-3" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <UtensilsCrossed className="w-4 h-4 text-[#d49b57] shrink-0" />
+                <h2 className="text-base sm:text-lg font-bold truncate">
+                  {loc(lang, table.nameEl, table.nameEn)} • #{order.orderNumber}
+                </h2>
+              </div>
+              <p className="text-xs text-zinc-400 mt-0.5 truncate">
+                {lang === 'el'
+                  ? 'Προσθήκη, αλλαγή ποσοτήτων, μεταφορά τραπεζιού ή εξόφληση'
+                  : 'Add items, update quantities, transfer table, or settle bill'}
+              </p>
             </div>
-            <p className="text-xs text-stone-400 mt-0.5">
-              {lang === 'el'
-                ? 'Προσθήκη, αλλαγή ποσοτήτων, μεταφορά τραπεζιού ή εξόφληση όσο οι πελάτες κάθονται'
-                : 'Add items, update quantities, transfer table, or settle bill while guests are seated'}
-            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-tactile p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 cursor-pointer shrink-0"
+            >
+              <X className="w-4.5 h-4.5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#faf8f5]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#f7f6f3]">
           {/* Station Tickets Quick Status */}
           <div className="flex flex-wrap gap-2">
             {order.tickets.map((tk) => (
@@ -266,11 +269,11 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
                 <ArrowRightLeft className="w-4 h-4 text-blue-600" />
                 <span>{lang === 'el' ? 'Μεταφορά πελατών σε άλλο τραπέζι:' : 'Transfer table to:'}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <select
                   value={transferTarget}
                   onChange={(e) => setTransferTarget(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-stone-300 text-xs font-semibold bg-stone-50"
+                  className="flex-1 sm:flex-none px-3 py-2 rounded-xl border border-zinc-300 text-xs font-semibold bg-zinc-50"
                 >
                   <option value="">{lang === 'el' ? 'Επιλέξτε ελεύθερο τραπέζι...' : 'Select available table...'}</option>
                   {availableTables.map((tb) => (
@@ -283,7 +286,7 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
                   type="button"
                   disabled={!transferTarget || transferring}
                   onClick={handleTransfer}
-                  className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-stone-300 text-white text-xs font-bold cursor-pointer"
+                  className="btn-tactile px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-zinc-300 text-white text-xs font-semibold cursor-pointer shrink-0"
                 >
                   {lang === 'el' ? 'Μεταφορά' : 'Move'}
                 </button>
@@ -311,17 +314,17 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 bg-white border-t border-stone-200 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 pb-safe-sm sm:pb-4 bg-white border-t border-zinc-200/80 grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => {
               onClose();
               onAddMoreItems(table, order);
             }}
-            className="flex-1 py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer"
+            className="btn-tactile py-3 px-3 sm:px-4 rounded-2xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] hover:from-[#b87638] hover:to-[#9e5d22] text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>{lang === 'el' ? 'Προσθήκη Νέων Ειδών' : 'Add More Items'}</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="truncate">{lang === 'el' ? 'Προσθήκη Ειδών' : 'Add Items'}</span>
           </button>
           <button
             type="button"
@@ -329,10 +332,10 @@ export function ActiveTableOrderModal({ table, order: initialOrder, onClose, onA
               onClose();
               onPayOrder(order);
             }}
-            className="flex-1 py-3 px-4 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer"
+            className="btn-tactile py-3 px-3 sm:px-4 rounded-2xl bg-[#141418] hover:bg-zinc-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            {order.paymentStatus === 'paid' ? <Receipt className="w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
-            <span>{t(lang, 'payNow')}</span>
+            {order.paymentStatus === 'paid' ? <Receipt className="w-4 h-4 shrink-0" /> : <CreditCard className="w-4 h-4 shrink-0" />}
+            <span className="truncate">{t(lang, 'payNow')}</span>
           </button>
         </div>
       </div>

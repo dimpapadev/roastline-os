@@ -58,6 +58,7 @@ export interface StoreSettings {
   phone: string;
   eftPosProvider: string;
   irisMerchantId: string;
+  snowEnabled?: boolean;
 }
 
 export interface Department {
@@ -566,5 +567,6 @@ export type WsEvent =
   | { type: 'inventory:updated'; ingredients: Ingredient[] }
   | { type: 'vendors:updated'; vendors: Vendor[] }
   | { type: 'tables:updated'; tables: FloorTable[] }
+  | { type: 'settings:updated'; settings: StoreSettings }
   | { type: 'menu:updated' }
   | { type: 'analytics:refresh' };

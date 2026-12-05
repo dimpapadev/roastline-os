@@ -246,62 +246,61 @@ export function InventoryManager() {
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="relative">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="bg-white rounded-2xl border border-zinc-200/80 p-3.5 sm:p-4 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={lang === 'el' ? 'Αναζήτηση υλικού, SKU ή προμηθευτή...' : 'Search ingredient, SKU, vendor...'}
-              className="pl-9 pr-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs w-60 focus:bg-white focus:border-amber-500 focus:outline-none"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-[#b86f2d] focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setLowOnly((v) => !v)}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
+            className={`btn-tactile px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 cursor-pointer ${
               lowOnly
-                ? 'bg-red-50 border-red-300 text-red-700'
-                : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                ? 'bg-rose-50 border-rose-300 text-rose-700'
+                : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>{lang === 'el' ? 'Μόνο Χαμηλά' : 'Low Stock Only'}</span>
           </button>
 
-          <div className="px-3 py-2 rounded-xl bg-stone-100 text-xs font-semibold text-stone-700">
+          <div className="px-3 py-2 rounded-xl bg-zinc-100/90 text-xs font-medium text-zinc-700">
             {lang === 'el' ? 'Αξία:' : 'Value:'}{' '}
-            <strong className="font-mono-num text-stone-950">{formatEur(totalInventoryValue, lang)}</strong>
+            <strong className="font-mono-num text-zinc-950">{formatEur(totalInventoryValue, lang)}</strong>
           </div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {/* CSV Export Buttons: Whole Inventory & Low-Stock Only */}
           <a
             href={api.inventoryCsvUrl('all')}
             download
-            className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold inline-flex items-center gap-1.5"
+            className="btn-tactile px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{lang === 'el' ? 'CSV (Όλη η Αποθήκη)' : 'CSV (All Stock)'}</span>
+            <span>{lang === 'el' ? 'CSV (Όλα)' : 'CSV (All)'}</span>
           </a>
           <a
             href={api.inventoryCsvUrl('low')}
             download
-            className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold inline-flex items-center gap-1.5"
+            className="btn-tactile px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{lang === 'el' ? 'CSV (Μόνο Χαμηλά)' : 'CSV (Low Stock)'}</span>
+            <span>{lang === 'el' ? 'CSV (Χαμηλά)' : 'CSV (Low)'}</span>
           </a>
 
           <button
             type="button"
             onClick={() => setShowLedger((v) => !v)}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 cursor-pointer ${
-              showLedger ? 'bg-stone-900 text-white border-stone-900' : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+            className={`btn-tactile px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 cursor-pointer ${
+              showLedger ? 'bg-[#141418] text-white border-[#141418]' : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -311,7 +310,7 @@ export function InventoryManager() {
           <button
             type="button"
             onClick={openCreateIngredient}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer"
+            className="btn-tactile px-4 py-2 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t(lang, 'addIngredient')}</span>
@@ -321,16 +320,16 @@ export function InventoryManager() {
 
       {/* Category Filter Pills */}
       {!showLedger && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
           {CATEGORIES.map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => setCatFilter(c.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+              className={`btn-tactile px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
                 catFilter === c.id
-                  ? 'bg-stone-900 text-white'
-                  : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                  ? 'bg-[#141418] text-white'
+                  : 'bg-white border border-zinc-200/80 text-zinc-600 hover:bg-zinc-100'
               }`}
             >
               {lang === 'el' ? c.el : c.en}
@@ -392,7 +391,95 @@ export function InventoryManager() {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs">
+        <>
+          {/* Mobile Cards (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {filtered.map((item) => {
+              const pct = Math.min(100, Math.round((item.currentStock / Math.max(1, item.parLevel)) * 100));
+              const isOut = item.currentStock <= 0;
+              const isLow = !isOut && item.currentStock <= item.minThreshold;
+              return (
+                <div key={item.id} className="bg-white rounded-2xl border border-zinc-200/80 p-3.5 shadow-card space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-zinc-900 truncate">{loc(lang, item.nameEl, item.nameEn)}</div>
+                      <div className="text-[11px] text-zinc-400 font-mono-num truncate">
+                        {item.sku} {item.supplier ? `• ${item.supplier}` : ''}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 font-mono-num">
+                      <div className="font-bold text-sm text-zinc-950">
+                        {item.currentStock} {item.unit}
+                      </div>
+                      <div className="text-[10px] text-zinc-500">
+                        min {item.minThreshold} / par {item.parLevel}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 h-2 bg-zinc-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${isOut ? 'bg-rose-500' : isLow ? 'bg-[#c58242]' : 'bg-emerald-500'}`}
+                        style={{ width: `${Math.max(isOut ? 0 : 4, pct)}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full font-mono-num ${
+                        isOut ? 'bg-rose-50 text-rose-700' : isLow ? 'bg-[#f9efe5] text-[#8f4f1c]' : 'bg-emerald-50 text-emerald-700'
+                      }`}
+                    >
+                      {isOut ? '0%' : `${pct}%`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 pt-2 border-t border-zinc-100">
+                    <button
+                      type="button"
+                      onClick={() => openAdjust(item, 'restock')}
+                      className="btn-tactile flex-1 py-2 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <ArrowUpCircle className="w-3.5 h-3.5" />
+                      <span>{t(lang, 'restock')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAdjust(item, 'wastage')}
+                      className="btn-tactile p-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200/80 cursor-pointer"
+                      title={t(lang, 'wastage')}
+                    >
+                      <ArrowDownCircle className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAdjust(item, 'adjustment')}
+                      className="btn-tactile p-2 rounded-xl bg-zinc-100 text-zinc-700 cursor-pointer"
+                      title={t(lang, 'adjust')}
+                    >
+                      <Sliders className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditIngredient(item)}
+                      className="btn-tactile p-2 rounded-xl bg-[#f9efe5] text-[#8f4f1c] cursor-pointer"
+                      title={lang === 'el' ? 'Επεξεργασία' : 'Edit'}
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteIngredient(item)}
+                      className="btn-tactile p-2 rounded-xl bg-zinc-100 text-zinc-500 hover:text-rose-700 cursor-pointer"
+                      title={t(lang, 'delete')}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table (md+) */}
+          <div className="hidden md:block bg-white rounded-2xl border border-zinc-200/80 overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 uppercase text-[10px]">
@@ -495,21 +582,25 @@ export function InventoryManager() {
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Restock / Wastage / Adjustment Modal */}
       {adjustModal && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={submitAdjust} className="bg-white rounded-3xl border border-stone-200 w-full max-w-md overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
-              <div className="font-extrabold text-sm">
-                {adjustModal.mode === 'restock' ? t(lang, 'restock') : adjustModal.mode === 'wastage' ? t(lang, 'wastage') : t(lang, 'adjust')}{' '}
-                — {loc(lang, adjustModal.ingredient.nameEl, adjustModal.ingredient.nameEn)}
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
+          <form onSubmit={submitAdjust} className="bg-white rounded-t-[28px] sm:rounded-3xl border border-zinc-200/80 w-full max-w-md overflow-hidden shadow-2xl animate-modal-in">
+            <div className="px-5 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-bold text-sm truncate">
+                  {adjustModal.mode === 'restock' ? t(lang, 'restock') : adjustModal.mode === 'wastage' ? t(lang, 'wastage') : t(lang, 'adjust')}{' '}
+                  — {loc(lang, adjustModal.ingredient.nameEl, adjustModal.ingredient.nameEn)}
+                </div>
+                <button type="button" onClick={() => setAdjustModal(null)} className="btn-tactile p-1.5 rounded-lg bg-white/[0.08] cursor-pointer shrink-0">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button type="button" onClick={() => setAdjustModal(null)} className="p-1 rounded-lg bg-stone-800 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
             </div>
             <div className="p-5 space-y-4">
               <div className="bg-stone-50 rounded-xl p-3 flex justify-between text-xs">
@@ -541,11 +632,11 @@ export function InventoryManager() {
                 />
               </div>
             </div>
-            <div className="px-5 py-4 border-t border-stone-200 flex justify-end gap-2">
-              <button type="button" onClick={() => setAdjustModal(null)} className="px-4 py-2 rounded-xl bg-stone-100 text-xs font-bold cursor-pointer">
+            <div className="px-5 py-4 pb-safe-sm sm:pb-4 border-t border-zinc-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setAdjustModal(null)} className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 text-xs font-semibold cursor-pointer">
                 {t(lang, 'cancel')}
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-extrabold cursor-pointer">
+              <button type="submit" className="btn-tactile px-5 py-2.5 sm:py-2 rounded-xl bg-[#141418] hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer">
                 {t(lang, 'save')}
               </button>
             </div>
@@ -555,22 +646,25 @@ export function InventoryManager() {
 
       {/* Full Create / Edit Ingredient Modal (with Vendor Selection) */}
       {editModal && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={submitEditOrCreate} className="bg-white rounded-3xl border border-stone-200 w-full max-w-lg overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-sm">
-                <Package className="w-4 h-4 text-amber-400" />
-                <span>
-                  {editModal.id
-                    ? lang === 'el' ? 'Επεξεργασία Υλικού Αποθήκης' : 'Edit Ingredient'
-                    : t(lang, 'addIngredient')}
-                </span>
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
+          <form onSubmit={submitEditOrCreate} className="bg-white rounded-t-[28px] sm:rounded-3xl border border-zinc-200/80 w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl animate-modal-in">
+            <div className="px-5 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-bold text-sm">
+                  <Package className="w-4 h-4 text-[#d49b57]" />
+                  <span>
+                    {editModal.id
+                      ? lang === 'el' ? 'Επεξεργασία Υλικού Αποθήκης' : 'Edit Ingredient'
+                      : t(lang, 'addIngredient')}
+                  </span>
+                </div>
+                <button type="button" onClick={() => setEditModal(null)} className="btn-tactile p-1.5 rounded-lg bg-white/[0.08] cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button type="button" onClick={() => setEditModal(null)} className="p-1 rounded-lg bg-stone-800 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-3 text-xs">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block font-bold text-stone-600 mb-1">SKU</label>
                 <input
@@ -679,11 +773,11 @@ export function InventoryManager() {
                 </select>
               </div>
             </div>
-            <div className="px-5 py-4 border-t border-stone-200 flex justify-end gap-2">
-              <button type="button" onClick={() => setEditModal(null)} className="px-4 py-2 rounded-xl bg-stone-100 text-xs font-bold cursor-pointer">
+            <div className="px-5 py-4 pb-safe-sm sm:pb-4 border-t border-zinc-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setEditModal(null)} className="btn-tactile px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 text-xs font-semibold cursor-pointer">
                 {t(lang, 'cancel')}
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold cursor-pointer">
+              <button type="submit" className="btn-tactile px-5 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#c58242] to-[#b06b2c] text-white text-xs font-semibold cursor-pointer">
                 {t(lang, 'save')}
               </button>
             </div>

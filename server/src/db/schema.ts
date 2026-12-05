@@ -12,7 +12,8 @@ export function initSchema(): void {
       address TEXT NOT NULL,
       phone TEXT NOT NULL,
       eft_pos_provider TEXT NOT NULL,
-      iris_merchant_id TEXT NOT NULL
+      iris_merchant_id TEXT NOT NULL,
+      snow_enabled INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS departments (
@@ -340,5 +341,9 @@ export function initSchema(): void {
   const ingCols = db.prepare('PRAGMA table_info(ingredients)').all() as { name: string }[];
   if (!ingCols.some((c) => c.name === 'vendor_id')) {
     db.exec('ALTER TABLE ingredients ADD COLUMN vendor_id TEXT REFERENCES vendors(id) ON DELETE SET NULL;');
+  }
+  const settingsCols = db.prepare('PRAGMA table_info(store_settings)').all() as { name: string }[];
+  if (!settingsCols.some((c) => c.name === 'snow_enabled')) {
+    db.exec('ALTER TABLE store_settings ADD COLUMN snow_enabled INTEGER NOT NULL DEFAULT 0;');
   }
 }

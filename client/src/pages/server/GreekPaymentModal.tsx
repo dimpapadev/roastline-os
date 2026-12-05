@@ -205,16 +205,19 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
 
   if (showReceipt) {
     return (
-      <div className="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl shadow-2xl border border-stone-200 w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden">
-          <div className="px-5 py-3.5 bg-[#1b1512] text-white flex items-center justify-between">
-            <div className="flex items-center gap-2 font-bold text-sm">
-              <Receipt className="w-4 h-4 text-amber-400" />
-              <span>{t(lang, 'viewReceipt')} • #{order.orderNumber}</span>
+      <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-backdrop-in">
+        <div className="bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-zinc-200/80 w-full max-w-md max-h-[92dvh] flex flex-col overflow-hidden animate-modal-in">
+          <div className="px-5 pt-3 sm:py-3.5 pb-3.5 bg-[#0f0f13] text-white">
+            <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-bold text-sm">
+                <Receipt className="w-4 h-4 text-[#d49b57]" />
+                <span>{t(lang, 'viewReceipt')} • #{order.orderNumber}</span>
+              </div>
+              <button onClick={onClose} className="btn-tactile p-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <button onClick={onClose} className="p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 cursor-pointer">
-              <X className="w-4 h-4" />
-            </button>
           </div>
 
           {/* Authentic Greek Fiscal Receipt */}
@@ -348,11 +351,11 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
             </div>
           </div>
 
-          <div className="px-5 py-3.5 bg-white border-t border-stone-200 flex items-center justify-end gap-2">
+          <div className="px-5 py-3.5 pb-safe-sm sm:pb-3.5 bg-white border-t border-zinc-200/80 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer"
+              className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>{t(lang, 'printReceipt')}</span>
@@ -360,7 +363,7 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer"
+              className="btn-tactile px-5 py-2.5 sm:py-2 rounded-xl bg-[#141418] hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer"
             >
               {t(lang, 'close')}
             </button>
@@ -371,31 +374,34 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
-      <div className="bg-white rounded-3xl shadow-2xl border border-stone-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 md:p-6 animate-backdrop-in">
+      <div className="bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-zinc-200/80 w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden animate-modal-in">
         {/* Header */}
-        <div className="px-6 py-4 bg-[#1b1512] text-white flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-extrabold flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-amber-400" />
-              <span>{t(lang, 'paymentTitle')}</span>
-            </h2>
-            <p className="text-xs text-stone-400 mt-0.5">
-              #{order.orderNumber} • {order.tableLabel} •{' '}
-              {order.orderType === 'dine_in' ? t(lang, 'vatNoteDineIn') : t(lang, 'vatNoteTakeaway')}
-            </p>
+        <div className="px-5 sm:px-6 pt-3 sm:py-4 pb-4 bg-[#0f0f13] text-white">
+          <div className="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-[#d49b57] shrink-0" />
+                <span className="truncate">{t(lang, 'paymentTitle')}</span>
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5 truncate">
+                #{order.orderNumber} • {order.tableLabel} •{' '}
+                {order.orderType === 'dine_in' ? t(lang, 'vatNoteDineIn') : t(lang, 'vatNoteTakeaway')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-tactile p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 cursor-pointer shrink-0"
+            >
+              <X className="w-4.5 h-4.5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Body 2-column layout */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 bg-[#faf8f5]">
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 bg-[#f7f6f3]">
           {/* Left Column: Order Summary, Split Mode & Greek Fiscal Doc */}
           <div className="lg:col-span-5 p-5 border-b lg:border-b-0 lg:border-r border-stone-200 space-y-5">
             {/* Totals Banner */}
@@ -765,10 +771,10 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
             </div>
 
             {/* Action Submit Button */}
-            <div className="pt-3 border-t border-stone-200 flex items-center justify-between gap-4">
+            <div className="pt-3 pb-safe-sm lg:pb-0 border-t border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase text-stone-500">{t(lang, 'totalPayable')}</div>
-                <div className="text-2xl font-extrabold font-mono-num text-stone-950">
+                <div className="text-[11px] font-semibold uppercase text-zinc-500">{t(lang, 'totalPayable')}</div>
+                <div className="text-2xl font-bold font-mono-num text-zinc-950">
                   {formatEur(totalCharge, lang)}
                 </div>
               </div>
@@ -778,7 +784,7 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
                   type="button"
                   disabled={paymentBaseAmount <= 0 || terminalStage !== 'idle' || submitting}
                   onClick={runEftPosSimulation}
-                  className="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:bg-stone-300 text-white font-extrabold text-sm shadow-lg transition cursor-pointer inline-flex items-center gap-2"
+                  className="btn-tactile w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:bg-zinc-300 text-white font-semibold text-sm shadow-sm cursor-pointer inline-flex items-center justify-center gap-2"
                 >
                   <CreditCard className="w-4 h-4" />
                   <span>{t(lang, 'sendToEftPos')}</span>
@@ -788,7 +794,7 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
                   type="button"
                   disabled={paymentBaseAmount <= 0 || submitting}
                   onClick={() => commitPayment({ irisReference: irisRef })}
-                  className="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-stone-300 text-white font-extrabold text-sm shadow-lg transition cursor-pointer inline-flex items-center gap-2"
+                  className="btn-tactile w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-zinc-300 text-white font-semibold text-sm shadow-sm cursor-pointer inline-flex items-center justify-center gap-2"
                 >
                   <QrCode className="w-4 h-4" />
                   <span>{t(lang, 'confirmIrisPayment')}</span>
@@ -798,7 +804,7 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
                   type="button"
                   disabled={paymentBaseAmount <= 0 || submitting}
                   onClick={() => commitPayment()}
-                  className="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 text-white font-extrabold text-sm shadow-lg transition cursor-pointer inline-flex items-center gap-2"
+                  className="btn-tactile w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-zinc-300 text-white font-semibold text-sm shadow-sm cursor-pointer inline-flex items-center justify-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{t(lang, 'completePayment')}</span>

@@ -137,7 +137,9 @@ apiRouter.get('/settings', (_req, res) => {
 });
 
 apiRouter.patch('/settings', (req, res) => {
-  res.json(updateStoreSettings(req.body ?? {}));
+  const updated = updateStoreSettings(req.body ?? {});
+  realtimeHub.broadcast({ type: 'settings:updated', settings: updated });
+  res.json(updated);
 });
 
 // Departments
