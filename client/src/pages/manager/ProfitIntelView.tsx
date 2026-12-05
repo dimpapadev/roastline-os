@@ -10,11 +10,13 @@ import { useStore } from '../../context/StoreContext';
 import { api } from '../../api/client';
 
 export function ProfitIntelView() {
-  const { lang } = useStore();
+  const { lang, showToast } = useStore();
   const [subTab, setSubTab] = useState<'bcg' | 'forecast' | 'audit'>('bcg');
   const [bcg, setBcg] = useState<MenuEngineeringReport | null>(null);
-  const [weather, setWeather] = useState<'sunny_hot' | 'mild' | 'rainy_cold'>('sunny_hot');
-  const [forecast, setForecast] = useState<DemandForecastReport | null>(null);
+  const [weather, setWeather] = useState<'live' | 'sunny_hot' | 'mild' | 'rainy_cold'>('live');
+  const [forecast, setForecast] = useState<
+    (DemandForecastReport & { liveWeatherMeta?: { cityName: string; tempC: number; precipMm: number; bucket: string; source: string } }) | null
+  >(null);
   const [audit, setAudit] = useState<LossPreventionAudit | null>(null);
 
   useEffect(() => {
@@ -128,13 +130,14 @@ export function ProfitIntelView() {
                 <strong className="font-mono-num text-emerald-700">{formatEur(forecast.expectedRevenue, lang)}</strong>
               </p>
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {(
                 [
+                  ['live', forecast.liveWeatherMeta ? `Live ${forecast.liveWeatherMeta.cityName} (${forecast.liveWeatherMeta.tempC}°C)` : 'Live Open-Meteo', Sparkles],
                   ['sunny_hot', '33°C ☀️', Sun],
                   ['mild', '22°C 🌤️', Thermometer],
                   ['rainy_cold', '12°C 🌧️', CloudRain],
-                ] as ['sunny_hot' | 'mild' | 'rainy_cold', string, React.ComponentType<{ className?: string }>][]
+                ] as ['live' | 'sunny_hot' | 'mild' | 'rainy_cold', string, React.ComponentType<{ className?: string }>][]
               ).map(([w, lbl, Icon]) => (
                 <button
                   key={w}
@@ -276,6 +279,23 @@ export function ProfitIntelView() {
               <div>Top Seller: <strong>{lang === 'el' ? audit.ownerDigest.topSellerEl : audit.ownerDigest.topSellerEn}</strong></div>
               <div>Voids: <strong>{audit.ownerDigest.voidsCount}</strong> • Wastage: <strong>{formatEur(audit.ownerDigest.wastageEur, lang)}</strong> • Shrinkage: <strong>{formatEur(audit.ownerDigest.shrinkageEur, lang)}</strong></div>
             </div>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const r = await api.sendExternalNotification({
+                    subject: `Roastline Owner Digest (${audit.ownerDigest.businessDate})`,
+                    message: `Revenue: ${formatEur(audit.ownerDigest.revenue, lang)} | Net Est: ${formatEur(audit.ownerDigest.netProfitEstimate, lang)} | COGS: ${audit.ownerDigest.cogsPct}% | Labor: ${audit.ownerDigest.laborPct}% | Voids: ${audit.ownerDigest.voidsCount}`,
+                  });
+                  showToast({ type: 'success', title: r.detail });
+                } catch (err) {
+                  showToast({ type: 'error', title: err instanceof Error ? err.message : 'Send failed' });
+                }
+              }}
+              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 font-extrabold text-xs cursor-pointer"
+            >
+              {lang === 'el' ? 'Αποστολή Owner Digest (SMS / Email / Webhook)' : 'Dispatch Owner Digest Now'}
+            </button>
           </div>
         </div>
       )}

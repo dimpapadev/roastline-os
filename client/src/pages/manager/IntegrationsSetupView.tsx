@@ -22,6 +22,7 @@ import type {
 } from '@roastline/shared';
 import { useStore } from '../../context/StoreContext';
 import { api } from '../../api/client';
+import { OperationalIntegrationsPanel } from './OperationalIntegrationsPanel';
 
 const MODE_OPTIONS: { id: IntegrationMode; labelEl: string; labelEn: string; cls: string }[] = [
   { id: 'demo', labelEl: 'Demo (Προσομοίωση)', labelEn: 'Demo (Simulated)', cls: 'bg-stone-200 text-stone-800' },
@@ -71,6 +72,7 @@ type ModuleTab = 'viva' | 'iris' | 'wallets' | 'mydata';
 export function IntegrationsSetupView() {
   const { lang, integrations, setIntegrations, showToast } = useStore();
   const [activeTab, setActiveTab] = useState<ModuleTab>('viva');
+  const [section, setSection] = useState<'payments' | 'ops'>('payments');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
@@ -328,6 +330,34 @@ export function IntegrationsSetupView() {
         </div>
       </div>
 
+      {/* Top Section Switcher: Payments/myDATA vs Operational/Compliance APIs */}
+      <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-zinc-200/80 shadow-card">
+        <button
+          type="button"
+          onClick={() => setSection('payments')}
+          className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+            section === 'payments' ? 'bg-[#141418] text-white' : 'text-zinc-600 hover:bg-zinc-100'
+          }`}
+        >
+          {lang === 'el' ? 'Πληρωμές (Viva / IRIS / Wallets) & ΑΑΔΕ myDATA' : 'Payments (Viva / IRIS / Wallets) & myDATA'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSection('ops')}
+          className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+            section === 'ops' ? 'bg-[#141418] text-white' : 'text-zinc-600 hover:bg-zinc-100'
+          }`}
+        >
+          {lang === 'el'
+            ? 'ΓΓΠΣ ΑΦΜ • ΕΡΓΑΝΗ ΙΙ • Εκτυπωτές LAN • Vision OCR • Καιρός • Ειδοποιήσεις'
+            : 'GSIS AFM • ERGANI II • LAN Printers • Vision OCR • Weather • Alerts'}
+        </button>
+      </div>
+
+      {section === 'ops' ? (
+        <OperationalIntegrationsPanel />
+      ) : (
+      <>
       {/* 4 Module Selector Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {moduleCards.map((m) => {
@@ -860,6 +890,8 @@ export function IntegrationsSetupView() {
           </button>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

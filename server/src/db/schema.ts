@@ -574,6 +574,28 @@ export function initSchema(): void {
   if (!tblCols.some((c) => c.name === 'qr_token')) {
     db.exec('ALTER TABLE floor_tables ADD COLUMN qr_token TEXT;');
   }
+
+  // Production Delivery Hub, External PLU & External Order ID migrations
+  const delCols = db.prepare('PRAGMA table_info(delivery_channels)').all() as { name: string }[];
+  const ensureDelCol = (name: string, def: string) => {
+    if (!delCols.some((c) => c.name === name)) {
+      db.exec(`ALTER TABLE delivery_channels ADD COLUMN ${name} ${def};`);
+    }
+  };
+  ensureDelCol('connection_type', "TEXT NOT NULL DEFAULT 'direct_partner_api'");
+  ensureDelCol('api_base_url', "TEXT NOT NULL DEFAULT ''");
+  ensureDelCol('auto_push_86', 'INTEGER NOT NULL DEFAULT 1');
+  ensureDelCol('encrypted_secrets_json', "TEXT NOT NULL DEFAULT ''");
+  ensureDelCol('last_tested_at', 'TEXT');
+  ensureDelCol('last_test_status', 'TEXT');
+  ensureDelCol('last_test_message', 'TEXT');
+
+  const menuCols = db.prepare('PRAGMA table_info(menu_items)').all() as { name: string }[];
+  if (!menuCols.some((c) => c.name === 'external_plu')) {
+    db.exec("ALTER TABLE menu_items ADD COLUMN external_plu TEXT NOT NULL DEFAULT '';");
+  }
+
+  ensureOrderCol('external_order_id', 'TEXT');
   // Ensure every existing table has a stable QR token
   const missingTokens = db.prepare("SELECT id, code FROM floor_tables WHERE qr_token IS NULL OR qr_token = ''").all() as {
     id: string;

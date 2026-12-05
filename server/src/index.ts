@@ -11,7 +11,14 @@ seedIfEmpty();
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '2mb' }));
+app.use(
+  express.json({
+    limit: '12mb',
+    verify: (req, _res, buf) => {
+      (req as express.Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+    },
+  })
+);
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'roastline-server', timestamp: new Date().toISOString() });

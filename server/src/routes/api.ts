@@ -36,6 +36,7 @@ import {
   saveCategory,
   saveMenuItem,
   saveModifierGroup,
+  updateMenuItemExternalPlu,
 } from '../services/menuService.js';
 import {
   closeStoreForDay,
@@ -99,27 +100,43 @@ import {
 import {
   awardLoyaltyForOrder,
   createShiftSchedule,
-  declareScheduleToErgani,
   deleteB2BCustomer,
   deleteComboRule,
   deleteShiftSchedule,
-  getAuto86SyncStatus,
-  ingestDeliveryOrder,
   listB2BCustomers,
   listComboRules,
-  listDeliveryChannels,
   listLoyaltyMembers,
   listShiftSchedules,
   listTipPoolDistributions,
-  lookupGreekAfm,
   previewTipPool,
   redeemLoyaltyFreeCoffee,
   saveB2BCustomer,
   saveComboRule,
   saveTipPoolDistribution,
-  updateDeliveryChannel,
   upsertLoyaltyMember,
 } from '../services/greekMarketService.js';
+import {
+  getAuto86SyncStatus,
+  ingestDeliveryWebhookOrder,
+  listDeliveryChannelsPublic,
+  notifyDeliveryOrderReadyIfApplicable,
+  pushAuto86ToPlatform,
+  testDeliveryChannelConnection,
+  updateDeliveryChannelConfig,
+  verifyDeliveryWebhookSignature,
+} from '../services/deliveryIntegrationService.js';
+import {
+  dispatchExternalNotification,
+  fetchLiveTomorrowWeather,
+  getOperationalIntegrationsPublic,
+  lookupGreekAfmLive,
+  parseSupplierInvoiceImageLive,
+  printOrderToThermalPrinter,
+  submitErganiDeclarationLive,
+  testOperationalIntegration,
+  updateOperationalIntegration,
+  type OpsModuleId,
+} from '../services/externalProvidersService.js';
 import {
   autoDraftPurchaseOrdersFromLowStock,
   createStocktakeSession,
@@ -471,6 +488,7 @@ apiRouter.patch('/tickets/:id/status', (req, res) => {
     realtimeHub.broadcast({ type: 'tables:updated', tables: listTables() });
     if (pickupNotification) {
       realtimeHub.broadcast({ type: 'pickup:ready', notification: pickupNotification });
+      notifyDeliveryOrderReadyIfApplicable(order.id).catch(() => {});
     }
     realtimeHub.broadcast({ type: 'analytics:refresh' });
     res.json({ ticket, order });
@@ -1163,10 +1181,10 @@ apiRouter.get('/public/pickup-board', (_req, res) => {
   res.json(getPickupBoardState());
 });
 
-// 4. Greek B2B ΑΦΜ Lookup & Directory
-apiRouter.get('/b2b/lookup/:afm', (req, res) => {
+// 4. Greek B2B ΑΦΜ Lookup (Real GSIS RgWsPublic2 SOAP + Local Directory)
+apiRouter.get('/b2b/lookup/:afm', async (req, res) => {
   try {
-    res.json(lookupGreekAfm(req.params.afm));
+    res.json(await lookupGreekAfmLive(req.params.afm));
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'ΑΦΜ lookup failed' });
   }
@@ -1184,33 +1202,59 @@ apiRouter.delete('/b2b/customers/:id', (req, res) => {
   res.status(204).end();
 });
 
-// 5. Delivery Aggregator Hub (efood / Wolt / Box / Direct)
+// 5. Production Delivery Aggregator Hub (efood / Wolt / Box / Direct / Deliverect / Otter)
 apiRouter.get('/delivery/channels', (_req, res) => {
-  res.json({ channels: listDeliveryChannels(), auto86: getAuto86SyncStatus() });
+  res.json({ channels: listDeliveryChannelsPublic(), auto86: getAuto86SyncStatus() });
 });
 apiRouter.put('/delivery/channels/:platform', (req, res) => {
   try {
-    const ch = updateDeliveryChannel(req.params.platform as DeliveryPlatform, req.body ?? {});
+    const ch = updateDeliveryChannelConfig(req.params.platform as DeliveryPlatform, req.body ?? {});
     realtimeHub.broadcast({ type: 'delivery:updated' });
     res.json(ch);
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update channel' });
   }
 });
-apiRouter.post('/webhooks/delivery/:platform', (req, res) => {
+apiRouter.post('/delivery/channels/:platform/test', async (req, res) => {
   try {
-    const order = ingestDeliveryOrder({
-      platform: req.params.platform as DeliveryPlatform,
-      customerName: req.body?.customerName,
-      externalOrderCode: req.body?.externalOrderCode,
-      notes: req.body?.notes,
-      items: req.body?.items,
-    });
+    const result = await testDeliveryChannelConnection(req.params.platform as DeliveryPlatform);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Connection test failed' });
+  }
+});
+apiRouter.post('/delivery/channels/:platform/push-86', async (req, res) => {
+  try {
+    const result = await pushAuto86ToPlatform(req.params.platform as DeliveryPlatform);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Push Auto-86 failed' });
+  }
+});
+apiRouter.patch('/menu/items/:id/plu', (req, res) => {
+  try {
+    const item = updateMenuItemExternalPlu(req.params.id, String(req.body?.externalPlu ?? ''));
+    realtimeHub.broadcast({ type: 'menu:updated' });
+    res.json(item);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update External PLU' });
+  }
+});
+apiRouter.post('/webhooks/delivery/:platform', async (req, res) => {
+  try {
+    const platform = req.params.platform as DeliveryPlatform;
+    const rawBody = (req as typeof req & { rawBody?: string }).rawBody ?? JSON.stringify(req.body ?? {});
+    const sigCheck = verifyDeliveryWebhookSignature(platform, rawBody, req.headers);
+    if (!sigCheck.valid) {
+      res.status(401).json({ error: sigCheck.reason || 'Invalid webhook signature' });
+      return;
+    }
+    const { order, externalAcceptStatus } = await ingestDeliveryWebhookOrder(platform, (req.body ?? {}) as Record<string, unknown>);
     realtimeHub.broadcast({ type: 'order:created', order });
     realtimeHub.broadcast({ type: 'inventory:updated', ingredients: listIngredients() });
     realtimeHub.broadcast({ type: 'delivery:updated' });
     realtimeHub.broadcast({ type: 'analytics:refresh' });
-    res.status(201).json(order);
+    res.status(201).json({ ...order, externalAcceptStatus });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Delivery ingestion failed' });
   }
@@ -1289,6 +1333,17 @@ apiRouter.post('/purchase-orders/:id/receive', (req, res) => {
 apiRouter.post('/purchase-orders/ocr-parse', (req, res) => {
   res.json(parseSupplierInvoiceOcrText(String(req.body?.text ?? '')));
 });
+apiRouter.post('/purchase-orders/ocr-image', async (req, res) => {
+  try {
+    const result = await parseSupplierInvoiceImageLive({
+      base64Data: String(req.body?.base64Data ?? ''),
+      mimeType: String(req.body?.mimeType ?? 'image/jpeg'),
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Vision OCR failed' });
+  }
+});
 
 apiRouter.get('/stocktakes', (_req, res) => res.json(listStocktakeSessions()));
 apiRouter.post('/stocktakes', (req, res) => {
@@ -1314,8 +1369,15 @@ apiRouter.get('/intelligence/menu-engineering', (req, res) => {
   const target = req.query.target ? Number(req.query.target) : 28;
   res.json(getMenuEngineeringReport(target));
 });
-apiRouter.get('/intelligence/forecast', (req, res) => {
-  const weather = (req.query.weather as 'sunny_hot' | 'mild' | 'rainy_cold') || 'sunny_hot';
+apiRouter.get('/intelligence/forecast', async (req, res) => {
+  const weatherParam = String(req.query.weather || 'live');
+  if (weatherParam === 'live') {
+    const live = await fetchLiveTomorrowWeather();
+    const report = getDemandForecast(live.bucket);
+    res.json({ ...report, tempC: live.tempC, liveWeatherMeta: live });
+    return;
+  }
+  const weather = (weatherParam as 'sunny_hot' | 'mild' | 'rainy_cold') || 'sunny_hot';
   res.json(getDemandForecast(weather));
 });
 apiRouter.get('/intelligence/loss-prevention', (_req, res) => {
@@ -1331,9 +1393,25 @@ apiRouter.post('/rota', (req, res) => {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Rota creation failed' });
   }
 });
-apiRouter.post('/rota/:id/ergani-declare', (req, res) => {
+apiRouter.post('/rota/:id/ergani-declare', async (req, res) => {
   try {
-    res.json(declareScheduleToErgani(req.params.id));
+    const entry = listShiftSchedules().find((s) => s.id === req.params.id);
+    if (!entry) {
+      res.status(404).json({ error: 'Schedule entry not found' });
+      return;
+    }
+    const result = await submitErganiDeclarationLive({
+      kind: 'schedule',
+      staffName: entry.staffName,
+      workDate: entry.workDate,
+      startTime: entry.startTime,
+      endTime: entry.endTime,
+    });
+    const { getDb } = await import('../db/connection.js');
+    getDb()
+      .prepare("UPDATE shift_schedules SET ergani_status = 'declared', ergani_protocol = ? WHERE id = ?")
+      .run(result.protocol, entry.id);
+    res.json({ ...listShiftSchedules().find((s) => s.id === entry.id)!, erganiMessage: result.message });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'ERGANI declaration failed' });
   }
@@ -1363,11 +1441,66 @@ apiRouter.post('/tips/distribute', (req, res) => {
   }
 });
 
-// 10. ESC/POS 80mm Thermal Receipt Payload
+// 10. ESC/POS 80mm Thermal Receipt Payload & Live LAN TCP (:9100) Printer
 apiRouter.get('/orders/:id/escpos', (req, res) => {
   try {
     res.json(generateEscPosReceiptPayload(req.params.id));
   } catch (err) {
     res.status(404).json({ error: err instanceof Error ? err.message : 'Order not found' });
+  }
+});
+
+apiRouter.post('/orders/:id/print', async (req, res) => {
+  try {
+    const target = (req.body?.target as 'receipt' | 'barista' | 'kitchen') || 'receipt';
+    const openDrawer = Boolean(req.body?.openDrawer);
+    const result = await printOrderToThermalPrinter(req.params.id, target, openDrawer);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Thermal print failed' });
+  }
+});
+
+// 11. Operational & Compliance Integrations (GSIS SOAP, ERGANI II, Printers, Vision OCR, Weather, Notifications)
+apiRouter.get('/integrations/ops', (_req, res) => {
+  res.json(getOperationalIntegrationsPublic());
+});
+
+apiRouter.patch('/integrations/ops/:moduleId', (req, res) => {
+  try {
+    const mod = req.params.moduleId as OpsModuleId;
+    if (!['gsis', 'ergani', 'printer', 'ocr', 'weather', 'notifications'].includes(mod)) {
+      res.status(404).json({ error: 'Unknown operational integration module' });
+      return;
+    }
+    res.json(updateOperationalIntegration(mod, req.body ?? {}));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save integration config' });
+  }
+});
+
+apiRouter.post('/integrations/ops/:moduleId/test', async (req, res) => {
+  try {
+    const mod = req.params.moduleId as OpsModuleId;
+    if (!['gsis', 'ergani', 'printer', 'ocr', 'weather', 'notifications'].includes(mod)) {
+      res.status(404).json({ error: 'Unknown operational integration module' });
+      return;
+    }
+    res.json(await testOperationalIntegration(mod));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Integration test failed' });
+  }
+});
+
+apiRouter.post('/notifications/send', async (req, res) => {
+  try {
+    const r = await dispatchExternalNotification({
+      recipient: req.body?.recipient,
+      subject: String(req.body?.subject || 'Roastline OS Alert'),
+      message: String(req.body?.message || ''),
+    });
+    res.json(r);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Notification dispatch failed' });
   }
 });

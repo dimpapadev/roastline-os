@@ -574,6 +574,23 @@ export function GreekPaymentModal({ order: initialOrder, initialReceiptOnly = fa
           <div className="px-5 py-3.5 bg-white border-t border-stone-200 flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
+              onClick={async () => {
+                try {
+                  const res = await api.printOrderThermal(order.id, 'receipt', true);
+                  setEscPosText(res.escPosText);
+                  setShowEscPos(true);
+                  showToast({ type: res.printed ? 'success' : 'info', title: res.message });
+                } catch (err) {
+                  showToast({ type: 'error', title: err instanceof Error ? err.message : 'Thermal print failed' });
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>{lang === 'el' ? 'Εκτυπωτής LAN :9100' : 'Thermal LAN :9100'}</span>
+            </button>
+            <button
+              type="button"
               onClick={loadEscPos}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer"
             >

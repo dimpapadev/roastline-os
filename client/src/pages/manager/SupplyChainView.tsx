@@ -105,6 +105,30 @@ export function SupplyChainView() {
     setOcrResult(res);
   };
 
+  const handleUploadInvoicePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const res = await api.parseInvoiceImage(base64, file.type || 'image/jpeg');
+      setOcrResult({ matchedLines: res.matchedLines, unmatchedLines: res.unmatchedLines });
+      showToast({
+        type: 'success',
+        title: `Vision OCR: ${res.vendorName || file.name} (${res.matchedLines.length} items)`,
+      });
+    } catch (err) {
+      showToast({ type: 'error', title: err instanceof Error ? err.message : 'Vision OCR error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleApplyOcrToStock = async () => {
     if (!ocrResult || ocrResult.matchedLines.length === 0) return;
     setBusy(true);
@@ -312,13 +336,18 @@ export function SupplyChainView() {
             onChange={(e) => setOcrText(e.target.value)}
             className="w-full rounded-2xl border border-zinc-300 p-3 text-xs font-mono-num"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+              <ScanText className="w-3.5 h-3.5" />
+              <span>{lang === 'el' ? 'Ανέβασμα Φωτογραφίας/PDF Τιμολογίου (Gemini Vision)' : 'Upload Invoice Photo/PDF (Gemini Vision)'}</span>
+              <input type="file" accept="image/*,application/pdf" onChange={handleUploadInvoicePhoto} className="hidden" />
+            </label>
             <button
               type="button"
               onClick={handleParseOcr}
               className="px-4 py-2 rounded-xl bg-[#141418] text-white text-xs font-bold cursor-pointer"
             >
-              {lang === 'el' ? 'Ανάλυση Γραμμών' : 'Parse Invoice Lines'}
+              {lang === 'el' ? 'Ανάλυση Κειμένου' : 'Parse Text Lines'}
             </button>
             {ocrResult && ocrResult.matchedLines.length > 0 && (
               <button

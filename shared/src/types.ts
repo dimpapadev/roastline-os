@@ -481,6 +481,7 @@ export interface MenuItem {
   accentColor: string;
   active: boolean;
   sortOrder: number;
+  externalPlu?: string;
   recipe: RecipeIngredient[];
   modifierGroupIds: string[];
 }
@@ -771,19 +772,123 @@ export interface ComboRule {
   categoryIds: string[];
 }
 
+export type DeliveryConnectionType = 'direct_partner_api' | 'deliverect' | 'otter' | 'custom_webhook';
+
 export interface DeliveryChannelConfig {
   platform: DeliveryPlatform;
   name: string;
   enabled: boolean;
   mode: IntegrationMode;
+  connectionType: DeliveryConnectionType;
+  apiBaseUrl: string;
   commissionPct: number;
   autoAccept: boolean;
+  autoPush86: boolean;
   storeExternalId: string;
+  hasApiKey: boolean;
+  apiKeyPreview: string;
+  hasWebhookSecret: boolean;
+  webhookSecretPreview: string;
   webhookUrl: string;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
   ordersToday: number;
   grossToday: number;
   commissionToday: number;
   netToday: number;
+}
+
+export interface GsisIntegrationPublicConfig {
+  enabled: boolean;
+  mode: 'demo' | 'production';
+  endpointUrl: string;
+  taxisUsername: string;
+  hasTaxisPassword: boolean;
+  taxisPasswordPreview: string;
+  callerAfm: string;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface ErganiIntegrationPublicConfig {
+  enabled: boolean;
+  mode: IntegrationMode;
+  apiBaseUrl: string;
+  employerAfm: string;
+  branchNumber: string;
+  username: string;
+  hasPassword: boolean;
+  passwordPreview: string;
+  autoSubmitClockEvents: boolean;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface PrinterIntegrationPublicConfig {
+  enabled: boolean;
+  mode: 'demo' | 'production';
+  receiptPrinterHost: string;
+  receiptPrinterPort: number;
+  baristaPrinterHost: string;
+  baristaPrinterPort: number;
+  kitchenPrinterHost: string;
+  kitchenPrinterPort: number;
+  autoPrintReceipt: boolean;
+  autoPrintKitchenChit: boolean;
+  openDrawerOnCash: boolean;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface OcrIntegrationPublicConfig {
+  enabled: boolean;
+  mode: 'demo' | 'production';
+  provider: 'gemini_vision' | 'custom_ocr_webhook';
+  model: string;
+  customEndpointUrl: string;
+  hasApiKey: boolean;
+  apiKeyPreview: string;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface WeatherIntegrationPublicConfig {
+  enabled: boolean;
+  mode: 'demo' | 'production';
+  cityName: string;
+  latitude: number;
+  longitude: number;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface NotificationsIntegrationPublicConfig {
+  enabled: boolean;
+  mode: 'demo' | 'production';
+  provider: 'webhook' | 'twilio_sms' | 'viber_business' | 'sendgrid_email';
+  apiUrl: string;
+  senderId: string;
+  ownerNotifyTarget: string;
+  hasApiKey: boolean;
+  apiKeyPreview: string;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+}
+
+export interface OperationalIntegrationsPublicState {
+  gsis: GsisIntegrationPublicConfig;
+  ergani: ErganiIntegrationPublicConfig;
+  printer: PrinterIntegrationPublicConfig;
+  ocr: OcrIntegrationPublicConfig;
+  weather: WeatherIntegrationPublicConfig;
+  notifications: NotificationsIntegrationPublicConfig;
 }
 
 export interface PurchaseOrderItem {

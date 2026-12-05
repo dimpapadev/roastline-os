@@ -21,6 +21,7 @@ import type {
   MenuEngineeringReport,
   MenuItem,
   ModifierGroup,
+  OperationalIntegrationsPublicState,
   Order,
   OrderType,
   PaymentMethod,
@@ -414,17 +415,34 @@ export const api = {
     request<B2BCustomer>('/api/b2b/customers', { method: 'POST', body: JSON.stringify(payload) }),
   deleteB2BCustomer: (id: string) => request<void>(`/api/b2b/customers/${id}`, { method: 'DELETE' }),
 
-  // Delivery Aggregator Hub (efood / Wolt / Box / Direct)
+  // Delivery Aggregator Hub (efood / Wolt / Box / Direct / Deliverect / Otter)
   getDeliveryHub: () =>
     request<{
       channels: DeliveryChannelConfig[];
       auto86: {
         outOfStockIngredients: { id: string; nameEl: string; nameEn: string }[];
-        autoDisabledMenuItems: { id: string; nameEl: string; nameEn: string; missingEl: string[] }[];
+        autoDisabledMenuItems: { id: string; externalPlu: string; nameEl: string; nameEn: string; missingEl: string[] }[];
       };
     }>('/api/delivery/channels'),
-  updateDeliveryChannel: (platform: DeliveryPlatform, payload: Partial<DeliveryChannelConfig>) =>
-    request<DeliveryChannelConfig>(`/api/delivery/channels/${platform}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  updateDeliveryChannel: (
+    platform: DeliveryPlatform,
+    payload: Partial<DeliveryChannelConfig> & { apiKey?: string; webhookSecret?: string }
+  ) => request<DeliveryChannelConfig>(`/api/delivery/channels/${platform}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  testDeliveryChannel: (platform: DeliveryPlatform) =>
+    request<{ ok: boolean; latencyMs: number; message: string; channel: DeliveryChannelConfig }>(
+      `/api/delivery/channels/${platform}/test`,
+      { method: 'POST' }
+    ),
+  pushDeliveryAuto86: (platform: DeliveryPlatform) =>
+    request<{ ok: boolean; mode: string; pushedCount: number; message: string }>(
+      `/api/delivery/channels/${platform}/push-86`,
+      { method: 'POST' }
+    ),
+  updateMenuItemPlu: (menuItemId: string, externalPlu: string) =>
+    request<MenuItem>(`/api/menu/items/${menuItemId}/plu`, {
+      method: 'PATCH',
+      body: JSON.stringify({ externalPlu }),
+    }),
   simulateDeliveryOrder: (platform: DeliveryPlatform, payload?: { customerName?: string; notes?: string }) =>
     request<Order>(`/api/webhooks/delivery/${platform}`, { method: 'POST', body: JSON.stringify(payload ?? {}) }),
 
@@ -451,6 +469,14 @@ export const api = {
       matchedLines: { ingredientId: string; nameEl: string; unit: string; qty: number; totalEur: number; unitCost: number }[];
       unmatchedLines: string[];
     }>('/api/purchase-orders/ocr-parse', { method: 'POST', body: JSON.stringify({ text }) }),
+  parseInvoiceImage: (base64Data: string, mimeType: string) =>
+    request<{
+      mode: 'demo' | 'production';
+      vendorName: string;
+      invoiceNumber: string;
+      matchedLines: { ingredientId: string; nameEl: string; unit: string; qty: number; totalEur: number; unitCost: number }[];
+      unmatchedLines: string[];
+    }>('/api/purchase-orders/ocr-image', { method: 'POST', body: JSON.stringify({ base64Data, mimeType }) }),
   listStocktakes: () => request<StocktakeSession[]>('/api/stocktakes'),
   createStocktake: (payload: {
     title?: string;
@@ -462,8 +488,12 @@ export const api = {
 
   // Profit Intelligence (Menu Engineering BCG, Demand Forecast, Loss Prevention Audit)
   getMenuEngineering: (target = 28) => request<MenuEngineeringReport>(`/api/intelligence/menu-engineering?target=${target}`),
-  getDemandForecast: (weather: 'sunny_hot' | 'mild' | 'rainy_cold') =>
-    request<DemandForecastReport>(`/api/intelligence/forecast?weather=${weather}`),
+  getDemandForecast: (weather: 'live' | 'sunny_hot' | 'mild' | 'rainy_cold') =>
+    request<
+      DemandForecastReport & {
+        liveWeatherMeta?: { cityName: string; tempC: number; precipMm: number; bucket: string; source: string };
+      }
+    >(`/api/intelligence/forecast?weather=${weather}`),
   getLossPrevention: () => request<LossPreventionAudit>('/api/intelligence/loss-prevention'),
 
   // ERGANI II Weekly Rota & Tip Pool
@@ -480,7 +510,33 @@ export const api = {
   distributeTips: (payload: { method: 'hours' | 'equal' | 'role_weighted'; totalTips?: number; createdBy: string }) =>
     request<TipPoolDistribution>('/api/tips/distribute', { method: 'POST', body: JSON.stringify(payload) }),
 
-  // ESC/POS 80mm Thermal Print Payload
+  // ESC/POS 80mm Thermal Print Payload & Live LAN TCP Printer
   getEscPosReceipt: (orderId: string) =>
     request<{ orderNumber: number; widthChars: number; escPosText: string; escPosBase64: string }>(`/api/orders/${orderId}/escpos`),
+  printOrderThermal: (orderId: string, target: 'receipt' | 'barista' | 'kitchen' = 'receipt', openDrawer = false) =>
+    request<{ printed: boolean; mode: 'demo' | 'production'; host: string; port: number; escPosText: string; message: string }>(
+      `/api/orders/${orderId}/print`,
+      { method: 'POST', body: JSON.stringify({ target, openDrawer }) }
+    ),
+
+  // Operational & Compliance Integrations (GSIS SOAP, ERGANI II, LAN Printers, Vision OCR, Weather, Notifications)
+  getOpsIntegrations: () => request<OperationalIntegrationsPublicState>('/api/integrations/ops'),
+  updateOpsIntegration: (
+    moduleId: 'gsis' | 'ergani' | 'printer' | 'ocr' | 'weather' | 'notifications',
+    payload: Record<string, unknown>
+  ) =>
+    request<OperationalIntegrationsPublicState>(`/api/integrations/ops/${moduleId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  testOpsIntegration: (moduleId: 'gsis' | 'ergani' | 'printer' | 'ocr' | 'weather' | 'notifications') =>
+    request<{ ok: boolean; latencyMs: number; message: string; state: OperationalIntegrationsPublicState }>(
+      `/api/integrations/ops/${moduleId}/test`,
+      { method: 'POST' }
+    ),
+  sendExternalNotification: (payload: { recipient?: string; subject: string; message: string }) =>
+    request<{ ok: boolean; mode: 'demo' | 'production'; detail: string }>('/api/notifications/send', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

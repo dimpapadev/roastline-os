@@ -182,9 +182,18 @@ export function listMenuItems(): MenuItem[] {
     accentColor: String(i.accent_color ?? '#b45309'),
     active: Boolean(i.active),
     sortOrder: Number(i.sort_order) || 0,
+    externalPlu: String(i.external_plu ?? ''),
     recipe: recByItem.get(String(i.id)) ?? [],
     modifierGroupIds: mgByItem.get(String(i.id)) ?? [],
   }));
+}
+
+export function updateMenuItemExternalPlu(menuItemId: string, externalPlu: string): MenuItem {
+  const db = getDb();
+  db.prepare('UPDATE menu_items SET external_plu = ? WHERE id = ?').run(externalPlu.trim(), menuItemId);
+  const found = listMenuItems().find((m) => m.id === menuItemId);
+  if (!found) throw new Error('Menu item not found');
+  return found;
 }
 
 export function saveMenuItem(input: {
